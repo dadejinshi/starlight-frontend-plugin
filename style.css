@@ -212,3 +212,10 @@ body[data-theme="transparent"]{--pagebg:#123527;--surface:#ffffff22;--line:#ffff
 #gameStatus{position:absolute;left:44px;top:289px;width:324px;height:14px;line-height:14px;font-size:11px;color:#f5c95c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3;text-align:left}
 #btnRetryGame{position:absolute;left:136px;top:178px;width:140px;height:52px;z-index:7;border:0;border-radius:14px;font-size:17px;font-weight:700;background:linear-gradient(180deg,#f5c95c,#d9a441);color:#3a2c00;box-shadow:0 5px 0 #9a741f;cursor:pointer}
 #btnRetryGame:active{transform:translateY(3px);box-shadow:0 2px 0 #9a741f}
+
+/* 5.7 菜单多槽位存读档 */
+.game-menu{left:96px;top:300px;width:220px}
+.slot-row{display:flex;align-items:stretch;gap:6px;padding:6px 2px;border-top:1px solid #0002}
+.slot-row span{display:flex;align-items:center;font-size:15px;font-weight:700;color:#2b2f36;padding:0 2px}
+.slot-row button{flex:1;width:auto;padding:7px 2px;font-size:12px;line-height:1.35;white-space:pre-line;background:#00000010;border-radius:9px}
+.game-menu button:disabled{opacity:.45}

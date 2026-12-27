@@ -1,10 +1,10 @@
 {
-  "versionCode": 18,
-  "versionName": "5.6",
+  "versionCode": 19,
+  "versionName": "5.7",
   "files": {
-    "index.html": "9ccf9d5e56d181e6a8ec0d07e0444e4c42a5f4079583b35ed02084bd3b167a2f",
-    "style.css": "b90b801c2f9e0e35ab294541eda9c7f4a4c48fa79cf30e3ad26b8f2bf541c1ca",
-    "app.js": "56ca09754fb508068dafce9a217306861db78d9be6e596c18f5270af4d6ee658",
+    "index.html": "3ee5ecb1debad46c2ad6db904057b4fef6251f3ce7dcebd3d54be69c1e3151ad",
+    "style.css": "41a99d2d74cfdb3f101de8bb71ed7df68ef986eb41c26880f481f66990fa6898",
+    "app.js": "57befa6d99be5fb1d609ed20c7e201f1c66a1d7364a9ebc4727b7da2e4259f79",
     "mgba.js": "18a379a8a316c58fff601253673862d3c9015adb5adc318e2b395c7cc7ec6c0c",
     "mgba.wasm": "bed02835f672a48b8be59f4e4cd65594109f2b54f30100539c6fd12c022d4bf9",
     "LICENSE-MPL-2.0.txt": "d5e8ad39be4178a9677059b92c8c6657932b03a876701eb645da4f8430527a8a"

@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=18,CURRENT_NAME='5.6';
+var CURRENT_CODE=19,CURRENT_NAME='5.7';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
@@ -108,6 +108,7 @@ function switchPage(name){
  nav.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.nav===name)});
  if(hasShell&&Shell.setPage)try{Shell.setPage(name==='home'?'start':name)}catch(e){}
  if(name==='game')resizeCanvas();else $('gameMenu').classList.add('hidden');
+ if(name==='home'||name==='pick')schedulePreload();
 }
 window.onShellBack=function(target){
  var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings','gba-settings':'gba-settings',cheats:'cheats'};
@@ -121,7 +122,7 @@ function goBack(fallback){
 /* 插件列表：Shell 只读状态，装卸走空壳管理页（接口§13） */
 function pluginData(){
  if(hasShell&&Shell.listPlugins){try{var d=JSON.parse(Shell.listPlugins());if(Array.isArray(d)&&d.length)return d}catch(e){}}
- return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion()  :'5.6',installed:true,enabled:true,current:true,hasUpdate:false}];
+ return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion()  :'5.7',installed:true,enabled:true,current:true,hasUpdate:false}];
 }
 function statusBadge(p){
  if(p.hasUpdate)return '<span class="badge up">有更新</span>';
@@ -376,7 +377,7 @@ function pickFile(){if(hasShell&&Shell.pickFile)Shell.pickFile();else $('fileInp
 function handlePicked(name,file){
  if(name&&PLUGIN_EXT.test(name)&&!/\.zip$/i.test(name)){toast('这是插件文件，请去「插件」页导入');return}
  if(name&&!GAME_EXT.test(name)){toast('这里只收游戏文件（.gba/.gbc/.gb/.zip/.7z）');return}
- if(name){selectedFileName=name;selectedFile=file||null;$('fileNameDisplay').textContent=name;$('btnEnterGame').disabled=false;$('obFileName').textContent=name;upsertEntry(name,file?file.size:0);renderGameProfile()}
+ if(name){selectedFileName=name;selectedFile=file||null;$('fileNameDisplay').textContent=name;$('btnEnterGame').disabled=false;$('obFileName').textContent=name;upsertEntry(name,file?file.size:0);renderGameProfile();schedulePreload()}
  else{selectedFileName=null;selectedFile=null;$('fileNameDisplay').textContent='还没选文件';$('btnEnterGame').disabled=true}
 }
 window.onFilePicked=handlePicked;
@@ -391,11 +392,11 @@ function setStatus(msg){
  if(gameRunning){d.textContent='';lastShown='status'}
  else{d.textContent=msg;d.style.fontSize=msg.length>18?'17px':'24px';d.style.color='#f5c95c';lastShown='status'}
 }
-function showTransient(msg){
+function showTransient(msg,ms){
  clearTimeout(transientTimer);
  var st=$('gameStatus');if(st)st.textContent=msg;
  if(!gameRunning){var d=$('keyDisplay');d.textContent=msg;d.style.fontSize=msg.length>18?'17px':'24px';d.style.color='#f5c95c';lastShown='transient'}
- transientTimer=setTimeout(function(){lastShown='x';updateKeyDisplay()},1600);
+ transientTimer=setTimeout(function(){lastShown='x';updateKeyDisplay()},ms||1600);
 }
 function showRetry(mode){
  var b=$('btnRetryGame');if(!b)return;
@@ -568,15 +569,12 @@ function startGame(){
  if(emuStarting)return;emuStarting=true;
  var gen=++startGen,file=selectedFile;
  hideRetry();watchCanvas();fitCanvas();
- setStatus('正在启动内核…');
- if(!emuBoot){ /* 缓存启动 Promise：超时后点重试接着等同一次启动，不重复建内核/重复 FSInit */
-  emuBoot=import('./mgba.js').then(function(m){return m.default({canvas:$('emuCanvas')})})
-   .then(function(mod){emu=mod;window.__xyEmu=mod;return mod.FSInit().then(function(){return mod})});
-  emuBoot.catch(function(){emuBoot=null;emu=null});
- }
- var boot=emuBoot;
+ var tStart=nowMs(),bootCached=emuReady,timing={cached:bootCached};
+ setStatus(bootCached?'内核已预加载，正在载入游戏…':'正在启动内核…');
+ var boot=ensureEmuBoot(); /* 预加载/上次进游戏已拉起则直接复用，不重建内核 */
  withTimeout(boot,15000,'内核启动超时')
  .then(function(mod){
+  timing.bootMs=Math.round(nowMs()-tStart);
   if(gen!==startGen)throw {stale:true};
   setStatus(/\.zip$/i.test(file.name)?'正在解开 zip 取游戏…':'正在读取游戏文件…');
   return withTimeout(/\.zip$/i.test(file.name)?readGamePayload(file):Promise.resolve({name:file.name,bytes:null,file:file}),60000,'读取/解包超时').then(function(payload){return {mod:mod,payload:payload}});
@@ -596,6 +594,7 @@ function startGame(){
    return yieldFrame();
    }).then(function(){
    if(gen!==startGen)throw {stale:true};
+   timing.writeMs=Math.round(nowMs()-tStart)-timing.bootMs;
    var t0=Date.now();
    if(!r.mod.loadGame('/rom/'+safe))
     throw new Error('loadGame 失败，文件可能不是有效的 GBA 游戏'+(/\.7z$/i.test(file.name)?'（.7z 请先解压成 .gba 或 .zip）':''));
@@ -605,7 +604,10 @@ function startGame(){
    $('screenSlot').classList.add('running');hideRetry();
    armFrameWatch(r.mod,gen,bytesLen);
    var v=validateCanvas();
+   timing.loadMs=Date.now()-t0;timing.totalMs=Math.round(nowMs()-tStart);
+   window.__xyLoadTiming=timing;
    setStatus(v.ok?'运行中 · 按任意键':'运行中 · 画面尺寸异常('+v.internal+')已强制铺满');
+   showTransient('载入用时 '+(timing.totalMs/1000).toFixed(1)+' 秒'+(timing.cached?'（内核预加载命中）':''),1800);
    setTimeout(validateCanvas,120);setTimeout(validateCanvas,600);
    });
   });
@@ -621,6 +623,121 @@ function emuKey(k,down){
  if(!emu||!gameRunning)return;
  try{if(down)emu.buttonPress(k.toLowerCase());else emu.buttonUnpress(k.toLowerCase())}catch(e){}
 }
+
+/*PRELOAD-BEGIN*/
+/* 5.7 预加载：首页/选游戏页空闲时先把 mgba wasm 拉起+FSInit，进游戏只剩读ROM；
+   重复进游戏复用同一内核（emuBoot 缓存），失败清缓存下次重试，不卡主线程（idle 调度） */
+var emuReady=false,preloadScheduled=false;
+var emuLoader=function(){return import('./mgba.js').then(function(m){return m.default({canvas:$('emuCanvas')})})};
+function ensureEmuBoot(){
+ if(emuBoot)return emuBoot;
+ emuBoot=emuLoader().then(function(mod){emu=mod;window.__xyEmu=mod;return mod.FSInit().then(function(){emuReady=true;return mod})});
+ emuBoot.catch(function(){emuBoot=null;emu=null;emuReady=false});
+ return emuBoot;
+}
+function schedulePreload(){
+ if(emuBoot||preloadScheduled)return;preloadScheduled=true;
+ var run=function(){preloadScheduled=false;try{ensureEmuBoot()}catch(e){}};
+ if(window.requestIdleCallback)requestIdleCallback(run,{timeout:3000});
+ else setTimeout(run,800);
+}
+function nowMs(){return (window.performance&&performance.now)?performance.now():Date.now()}
+/*PRELOAD-END*/
+
+/*SAVE-LOAD-BEGIN*/
+/* 5.7 存读档真功能：下巴直存直读最近槽，菜单槽1-3选择，读档前自动备撤销槽8，
+   落盘（FSSync resolve）确认后才报成功；失败/没落盘明说，元数据只在落盘后写 */
+var SAVE_SLOTS=[1,2,3],UNDO_SLOT=8,saveLoadBusy=false;
+function saveMetaBase(){return 'saveMeta.'+(selectedFileName||'未选游戏')}
+function slotMetaTime(slot){
+ var v=+getSetting(saveMetaBase()+'.slot'+slot,'')||0;
+ if(!v&&slot===1)v=+getSetting(saveMetaBase(),'')||0; /* 兼容5.6旧键（槽1） */
+ return v;
+}
+function lastSaveSlot(){
+ var v=+getSetting(saveMetaBase()+'.last','')||1;
+ return SAVE_SLOTS.indexOf(v)>=0?v:1;
+}
+function fmtSlotTime(ts){
+ var d=new Date(ts),p=function(n){return (n<10?'0':'')+n};
+ return p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function slotFileExists(slot){ /* 元数据缺失时探内核状态目录，探不到不下结论 */
+ try{
+  if(!emu||!emu.FS||!emu.FS.readdir)return false;
+  var base=(selectedFileName||'').replace(/\.[^.]+$/,'').replace(/[^\w.\-\u4e00-\u9fff]/g,'_');
+  return emu.FS.readdir('/data/states').some(function(n){
+   return n.indexOf(base)>=0&&new RegExp('(^|[^0-9])'+slot+'(\\.|$)').test(n.replace(base,''));
+  });
+ }catch(e){return false}
+}
+function slotLabel(slot){
+ var t=slotMetaTime(slot);
+ if(t)return '槽'+slot+'\n'+fmtSlotTime(t);
+ if(slotFileExists(slot))return '槽'+slot+'\n有存档';
+ return '槽'+slot+'\n空';
+}
+function undoMetaTime(){return +getSetting(saveMetaBase()+'.undo','')||0}
+function syncFs(){return emu.FSSync?emu.FSSync():Promise.reject(new Error('内核不支持落盘确认'))}
+function doSave(slot){
+ slot=SAVE_SLOTS.indexOf(slot)>=0?slot:1;
+ if(!emu||!gameRunning){showTransient('还没开始游戏，不能存档，先选游戏文件',2400);return Promise.resolve(false)}
+ if(saveLoadBusy){showTransient('存读档进行中，等一下');return Promise.resolve(false)}
+ saveLoadBusy=true;showTransient('正在存档槽 '+slot+' …');
+ if(emuPaused)resumeEmu();
+ var r;
+ try{r=emu.saveStateSlot(slot)}catch(e){saveLoadBusy=false;showTransient('存档失败：'+(e&&e.message?e.message:e),2600);return Promise.resolve(false)}
+ if(!r){saveLoadBusy=false;showTransient('存档失败：内核没写成槽 '+slot,2600);return Promise.resolve(false)}
+ return syncFs().then(function(){
+  setSetting(saveMetaBase()+'.slot'+slot,String(Date.now()));
+  setSetting(saveMetaBase()+'.last',String(slot));
+  saveLoadBusy=false;showTransient('已存档槽 '+slot+' 并落盘',2200);return true;
+ }).catch(function(){
+  saveLoadBusy=false;showTransient('已存槽 '+slot+' 但没落盘，关掉可能丢，请再存一次',3000);return false;
+ });
+}
+function doLoad(slot){
+ slot=SAVE_SLOTS.indexOf(slot)>=0?slot:1;
+ if(!emu||!gameRunning){showTransient('还没开始游戏，不能读档，先选游戏文件',2400);return Promise.resolve(false)}
+ if(saveLoadBusy){showTransient('存读档进行中，等一下');return Promise.resolve(false)}
+ saveLoadBusy=true;showTransient('正在读档槽 '+slot+' …');
+ if(emuPaused)resumeEmu();
+ try{
+  var backed=false;
+  try{backed=!!emu.saveStateSlot(UNDO_SLOT)}catch(e){}
+  if(!backed){saveLoadBusy=false;showTransient('读档前备份当前进度失败，已取消读档，进度没动',3000);return Promise.resolve(false)}
+  if(!emu.loadStateSlot(slot)){saveLoadBusy=false;showTransient('槽 '+slot+' 还没有存档，当前进度没动',2600);return Promise.resolve(false)}
+ }catch(e){saveLoadBusy=false;showTransient('读档失败：'+(e&&e.message?e.message:e),2600);return Promise.resolve(false)}
+ setSetting(saveMetaBase()+'.last',String(slot));
+ setSetting(saveMetaBase()+'.undo',String(Date.now()));
+ return syncFs().then(function(){
+  saveLoadBusy=false;showTransient('已读档槽 '+slot+'，读错了菜单里可撤销',2400);return true;
+ }).catch(function(){
+  saveLoadBusy=false;showTransient('已读档槽 '+slot+'（撤销备份没落盘，关掉就没了）',3000);return true;
+ });
+}
+function doUndoLoad(){
+ if(!emu||!gameRunning){showTransient('还没开始游戏，不能撤销读档',2400);return Promise.resolve(false)}
+ if(!undoMetaTime()){showTransient('还没有可撤销的读档',2200);return Promise.resolve(false)}
+ if(saveLoadBusy){showTransient('存读档进行中，等一下');return Promise.resolve(false)}
+ saveLoadBusy=true;if(emuPaused)resumeEmu();
+ try{
+  if(!emu.loadStateSlot(UNDO_SLOT)){saveLoadBusy=false;showTransient('撤销失败：备份槽读不出来',2600);return Promise.resolve(false)}
+ }catch(e){saveLoadBusy=false;showTransient('撤销失败：'+(e&&e.message?e.message:e),2600);return Promise.resolve(false)}
+ setSetting(saveMetaBase()+'.undo','');
+ return syncFs().then(function(){saveLoadBusy=false;showTransient('已撤销读档，回到读档前',2200);return true})
+  .catch(function(){saveLoadBusy=false;showTransient('已撤销读档（没落盘确认）',2600);return true});
+}
+function renderSlotMenu(){
+ SAVE_SLOTS.forEach(function(slot){
+  var sv=$('menuSave'+slot),ld=$('menuLoad'+slot);
+  if(sv)sv.textContent=slotLabel(slot)+(lastSaveSlot()===slot?' ·最近':'');
+  if(ld)ld.textContent=slotLabel(slot);
+ });
+ var u=$('menuUndo');
+ if(u){var t=undoMetaTime();u.textContent=t?('撤销读档（回到 '+fmtSlotTime(t)+' 前）'):'撤销读档（暂无）';u.disabled=!t}
+}
+/*SAVE-LOAD-END*/
 
 /* 游戏页按键 */
 function resizeCanvas(){var s=Math.min(innerWidth/412,innerHeight/915);$('canvas').style.transform='translate(-50%,-50%) scale('+s+')'}
@@ -655,7 +772,9 @@ function bindKeys(){
     if(!emu||!gameRunning)msg='还没开始游戏，先选游戏文件';
     else{ffOn=!ffOn;try{emu.setFastForwardMultiplier(ffOn?(+effectiveSetting('speedGear')||2):1)}catch(_){}
      msg=ffOn?'快进 '+effectiveSetting('speedGear')+' 倍（音乐随之变速）':'快进关 · 1 倍'}
-   }else if(act==='SAVE'||act==='LOAD'){msg='请用菜单存读档（带落盘确认）'}else msg=CHIN[act]+'：后续版本再做';
+   }else if(act==='SAVE'){doSave(lastSaveSlot());return}
+   else if(act==='LOAD'){doLoad(lastSaveSlot());return}
+   else msg=CHIN[act]+'：后续版本再做';
    showTransient(msg)});
   btn.addEventListener('contextmenu',function(e){e.preventDefault()});
  });
@@ -717,7 +836,7 @@ var emuPaused=false;
 function pauseEmu(){if(emu&&gameRunning&&!emuPaused){try{emu.pauseGame();emuPaused=true}catch(e){}}}
 function resumeEmu(){if(emu&&gameRunning&&emuPaused){try{emu.resumeGame();emuPaused=false}catch(e){}}}
 function clearPressed(){pressed.forEach(function(k){emuKey(k,false)});pressed.clear();document.querySelectorAll('[data-key].on').forEach(function(el){el.classList.remove('on')})}
-function openGameMenu(){pauseEmu();clearPressed();pressed.clear();document.querySelectorAll('[data-key].on').forEach(function(el){el.classList.remove('on')});$('gameMenu').classList.remove('hidden')}
+function openGameMenu(){renderSlotMenu();pauseEmu();clearPressed();pressed.clear();document.querySelectorAll('[data-key].on').forEach(function(el){el.classList.remove('on')});$('gameMenu').classList.remove('hidden')}
 function closeGameMenu(resume){$('gameMenu').classList.add('hidden');if(resume)resumeEmu()}
 
 /* 金手指第一版（不改内核）：按游戏存 JSON → 生成 .cheats 喂 mGBA（MPL-2.0） */
@@ -775,7 +894,7 @@ function applyCheats(){
 
 function init(){
  loadSettings();applySettings();renderPlugins('');renderOb();
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion() :'5.6预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion() :'5.7预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  $('btnSearch').onclick=function(){$('searchBox').classList.toggle('hidden');if(!$('searchBox').classList.contains('hidden'))$('searchInput').focus()};
@@ -817,18 +936,11 @@ function init(){
  document.querySelectorAll('#gameMenu button').forEach(function(b){b.onclick=function(){
   var m=b.dataset.menu;
   if(m==='continue'){closeGameMenu(true);setStatus('运行中 · 按任意键')}
-  else if(m==='save'||m==='load'){
+  else if(m==='save'||m==='load'||m==='undo'){
    closeGameMenu(true);
-   if(!emu||!gameRunning)showTransient('还没开始游戏，不能'+(m==='save'?'存档':'读档'));
-   else{(function(){var wasPaused=emuPaused;if(wasPaused)resumeEmu();
-     try{var r=m==='save'?emu.saveStateSlot(1):emu.loadStateSlot(1);
-      if(!r){showTransient(m==='save'?'存档失败':'槽 1 还没有存档');return}
-      if(m==='save')setSetting('saveMeta.'+(selectedFileName||''),String(Date.now()));
-      var p=emu.FSSync?emu.FSSync():null;
-      Promise.resolve(p).then(function(){showTransient(m==='save'?'已存档槽 1 并落盘':'已读档槽 1')})
-       .catch(function(){showTransient('已存但没落盘，关掉可能丢')});
-     }catch(e){showTransient((m==='save'?'存档':'读档')+'失败：'+(e&&e.message?e.message:e))}
-    })()}
+   if(m==='save')doSave(+b.dataset.slot||1);
+   else if(m==='load')doLoad(+b.dataset.slot||1);
+   else doUndoLoad();
   }
   else if(m==='cheats'){closeGameMenu(false);renderCheats();switchPage('cheats')}
   else if(m==='tune'){closeGameMenu(false);openTune()}

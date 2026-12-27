@@ -163,8 +163,9 @@
     <div id="gameMenu" class="game-menu hidden">
       <div class="game-menu-title">已暂停</div>
       <button data-menu="continue">继续游戏</button>
-      <button data-menu="save">存档（槽 1）</button>
-      <button data-menu="load">读档（槽 1）</button>
+      <div class="slot-row"><span>存档</span><button id="menuSave1" data-menu="save" data-slot="1">槽1</button><button id="menuSave2" data-menu="save" data-slot="2">槽2</button><button id="menuSave3" data-menu="save" data-slot="3">槽3</button></div>
+      <div class="slot-row"><span>读档</span><button id="menuLoad1" data-menu="load" data-slot="1">槽1</button><button id="menuLoad2" data-menu="load" data-slot="2">槽2</button><button id="menuLoad3" data-menu="load" data-slot="3">槽3</button></div>
+      <button id="menuUndo" data-menu="undo">撤销读档（暂无）</button>
       <button data-menu="cheats">金手指</button>
       <button data-menu="tune">微调</button>
       <button data-menu="settings">GBA 插件设置</button>
