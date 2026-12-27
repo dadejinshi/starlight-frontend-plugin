@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=15,CURRENT_NAME='5.3';
+var CURRENT_CODE=16,CURRENT_NAME='5.4';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
@@ -98,7 +98,7 @@ function goBack(fallback){
 /* 插件列表：Shell 只读状态，装卸走空壳管理页（接口§13） */
 function pluginData(){
  if(hasShell&&Shell.listPlugins){try{var d=JSON.parse(Shell.listPlugins());if(Array.isArray(d)&&d.length)return d}catch(e){}}
- return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion() :'5.3',installed:true,enabled:true,current:true,hasUpdate:false}];
+ return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion() :'5.4',installed:true,enabled:true,current:true,hasUpdate:false}];
 }
 function statusBadge(p){
  if(p.hasUpdate)return '<span class="badge up">有更新</span>';
@@ -464,16 +464,19 @@ function readGamePayload(file){
 /* 5.3 大ROM(32-64MB)防卡死:分片写FS并让出主线程+进度,清旧ROM防IDBFS堆积,写完释放JS副本,帧看门狗 */
 var frameCount=0,frameWatchTimer=null;
 function yieldFrame(){return new Promise(function(r){requestAnimationFrame(function(){setTimeout(r,0)})})}
-function writeRomChunked(mod,path,bytes){
- var CH=1024*1024,off=0;
- try{mod.FS.readdir('/data/games').forEach(function(n){if(n!=='.'&&n!=='..'&&('/data/games/'+n)!==path){try{mod.FS.unlink('/data/games/'+n)}catch(e){}}})}catch(e){}
- var stream=mod.FS.open(path,'w');
+function ensureRomMemfs(mod){try{mod.FS.mkdir('/rom')}catch(e){}try{mod.FS.mount(mod.FS.filesystems.MEMFS,{},'/rom')}catch(e){}}
+function writeRomChunked(mod,path,bytes,file){
+ ensureRomMemfs(mod);
+ try{mod.FS.readdir('/rom').forEach(function(n){if(n!=='.'&&n!=='..'){try{mod.FS.unlink('/rom/'+n)}catch(e){}}})}catch(e){}
+ try{mod.FS.readdir('/data/games').forEach(function(n){if(n!=='.'&&n!=='..'){try{mod.FS.unlink('/data/games/'+n)}catch(e){}}})}catch(e){}
+ var total=file?file.size:(bytes?bytes.length:0),CH=4*1024*1024,off=0,stream=mod.FS.open(path,'w');
  function step(){
-  var end=Math.min(off+CH,bytes.length);
-  mod.FS.write(stream,bytes,off,end-off,off);off=end;
-  setStatus('正在载入大游戏 '+Math.round(off*100/bytes.length)+'%（'+Math.round(bytes.length/1048576)+'MB）');
-  if(off<bytes.length)return yieldFrame().then(step);
-  mod.FS.close(stream);return Promise.resolve();
+  if(off>=total){mod.FS.close(stream);return Promise.resolve()}
+  var end=Math.min(off+CH,total);
+  var get=file?file.slice(off,end).arrayBuffer().then(function(b){return new Uint8Array(b)}):Promise.resolve(bytes.subarray(off,end));
+  return get.then(function(chunk){mod.FS.write(stream,chunk,0,chunk.length,off);off=end;
+   setStatus('正在载入大游戏 '+Math.round(off*100/total)+'%（'+Math.round(total/1048576)+'MB）');
+   return yieldFrame().then(step)});
  }
  return step().catch(function(e){try{mod.FS.close(stream)}catch(_){}throw e});
 }
@@ -484,7 +487,7 @@ function armFrameWatch(mod,gen,bytesLen){
  frameWatchTimer=setTimeout(function(){
   if(gen!==startGen||!gameRunning)return;
   if(frameCount===0){gameRunning=false;try{mod.pauseGame()}catch(e){}
-   setStatus('卡住检测：'+Math.round(bytesLen/1048576)+'MB大包10秒无画面。GBA上限32MB，64MB扩容包需银行切换、当前开源内核可能不支持；点重试或换32MB版');
+   setStatus('卡住检测：'+Math.round(bytesLen/1048576)+'MB大包10秒无画面。GBA上限32MB，若为64MB扩容包需celio类银行切换内核；点重试');
    showRetry('retry');}
  },10000);
 }
@@ -508,7 +511,7 @@ function startGame(){
  .then(function(mod){
   if(gen!==startGen)throw {stale:true};
   setStatus(/\.zip$/i.test(file.name)?'正在解开 zip 取游戏…':'正在读取游戏文件…');
-  return withTimeout(readGamePayload(file),15000,'读取/解包超时').then(function(payload){return {mod:mod,payload:payload}});
+  return withTimeout(/\.zip$/i.test(file.name)?readGamePayload(file):Promise.resolve({name:file.name,bytes:null,file:file}),60000,'读取/解包超时').then(function(payload){return {mod:mod,payload:payload}});
  })
  .then(function(r){
   if(gen!==startGen)throw {stale:true};
@@ -518,19 +521,19 @@ function startGame(){
    var safe=r.payload.name.replace(/[^\w.\-\u4e00-\u9fff]/g,'_');
    if(!/\.(gba|gbc|gb|7z)$/i.test(safe))safe+='.gba';
    try{if(gameRunning)r.mod.quitGame()}catch(e){}
-   var bytesLen=r.payload.bytes.length;
+   var bytesLen=r.payload.file?r.payload.file.size:r.payload.bytes.length;
    if(bytesLen>64*1024*1024)throw new Error('游戏文件超过64MB，当前内核载不动，请换32MB版');
-   return writeRomChunked(r.mod,'/data/games/'+safe,r.payload.bytes).then(function(){
+   return writeRomChunked(r.mod,'/rom/'+safe,r.payload.bytes,r.payload.file).then(function(){
    r.payload.bytes=null; /* 释放JS副本,给内核载入腾内存 */
    return yieldFrame();
    }).then(function(){
    if(gen!==startGen)throw {stale:true};
    armFrameWatch(r.mod,gen,bytesLen);
    var t0=Date.now();
-   if(!r.mod.loadGame('/data/games/'+safe))
+   if(!r.mod.loadGame('/rom/'+safe))
     throw new Error('loadGame 失败，文件可能不是有效的 GBA 游戏'+(/\.7z$/i.test(file.name)?'（.7z 请先解压成 .gba 或 .zip）':''));
    if(Date.now()-t0>15000)throw new Error('载入游戏超时（超过 15 秒）');
-   gameRunning=true;ffOn=false;emuStarting=false;
+   try{r.mod.gameName='/rom/'+safe;r.mod.saveName='/data/saves/'+safe.replace(/\.[^.]+$/,'')+'.sav'}catch(e){} gameRunning=true;ffOn=false;emuStarting=false;
    try{if(r.mod.SDL2&&r.mod.SDL2.audioContext&&r.mod.SDL2.audioContext.resume)r.mod.SDL2.audioContext.resume()}catch(e){}
    $('screenSlot').classList.add('running');hideRetry();
    var v=validateCanvas();
@@ -703,7 +706,7 @@ function applyCheats(){
 
 function init(){
  loadSettings();applySettings();renderPlugins('');renderOb();
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'5.3预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'5.4预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  $('btnSearch').onclick=function(){$('searchBox').classList.toggle('hidden');if(!$('searchBox').classList.contains('hidden'))$('searchInput').focus()};
