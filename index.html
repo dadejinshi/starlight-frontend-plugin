@@ -6,38 +6,98 @@
 <link rel="stylesheet" href="style.css">
 <title>星夜掌机</title>
 </head>
-<body>
-<div id="page-start" class="page">
-  <div class="panel">
+<body data-theme="classic-gray" data-keysize="medium">
+
+<!-- 首次引导 -->
+<div id="page-onboarding" class="page">
+  <div class="panel ob">
     <div class="logo"><span class="moon"></span><span class="star s1">✦</span><span class="star s2">✦</span><span class="star s3">✦</span></div>
     <h1>星夜掌机</h1>
-    <p class="subtitle">GBA 前端插件</p>
-    <div class="ver">插件版本 <span id="pluginVersion">-</span></div>
-    <div class="ver">空壳版本 <span id="shellVersion">-</span></div>
-    <div id="updateTip" class="hidden"></div>
-    <p class="note">手动选一个游戏文件，只显示名字，不扫描手机</p>
-    <button id="btnStartPick" class="big-btn">选游戏</button>
+    <div class="ob-dots" id="obDots"></div>
+    <h2 id="obTitle"></h2>
+    <p class="note" id="obDesc"></p>
+    <div id="obOptions" class="opt-grid"></div>
+    <div id="obFolder" class="hidden">
+      <button id="btnObPick" class="big-btn">手动选一个游戏文件</button>
+      <div id="obFileName" class="file-box">还没选 · 只记名字，不扫描手机</div>
+    </div>
+    <div class="ob-nav">
+      <button id="btnObBack" class="ghost-btn">上一步</button>
+      <button id="btnObSkip" class="ghost-btn">跳过</button>
+      <button id="btnObNext" class="big-btn inline">下一步</button>
+    </div>
   </div>
 </div>
 
+<!-- 首页 -->
+<div id="page-home" class="page">
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand"><span class="moon sm"></span><span class="tstar2">✦</span><b>星夜掌机</b></div>
+      <button id="btnSearch" class="icon-btn" aria-label="搜索">搜索</button>
+    </header>
+    <div id="searchBox" class="hidden"><input id="searchInput" type="search" placeholder="搜索插件"></div>
+    <div id="updateTip" class="hidden"></div>
+    <div class="ver-row">插件 <span id="pluginVersion">-</span> · 空壳 <span id="shellVersion">-</span></div>
+    <h3 class="sec">最近插件</h3>
+    <div id="recentList"></div>
+    <h3 class="sec">快捷</h3>
+    <button id="btnStartPick" class="big-btn">选游戏</button>
+    <p class="note center">手动选一个游戏文件，只显示名字，不扫描手机</p>
+  </div>
+</div>
+
+<!-- 插件页 -->
+<div id="page-plugins" class="page">
+  <div class="wrap">
+    <header class="topbar"><b class="page-title">插件</b></header>
+    <div id="pluginList"></div>
+    <p class="note">装卸停用走空壳管理页（长按应用图标），这里只看状态；停用后回退内置兜底，不白屏。</p>
+  </div>
+</div>
+
+<!-- 设置页 -->
+<div id="page-settings" class="page">
+  <div class="wrap">
+    <header class="topbar"><b class="page-title">设置</b></header>
+    <div class="set-card">
+      <div class="set-label">主题</div>
+      <div class="opt-grid" id="setTheme"></div>
+      <div class="set-label">方向</div>
+      <div class="opt-grid" id="setOrientation"></div>
+      <div class="set-label">按键大小</div>
+      <div class="opt-grid" id="setKeySize"></div>
+      <div class="set-label">更新方式</div>
+      <div class="opt-grid" id="setUpdateMode"></div>
+      <div class="set-label">仓库地址</div>
+      <input id="repoInput" class="text-input" type="url" spellcheck="false">
+      <button id="btnSaveRepo" class="big-btn">保存仓库地址</button>
+      <div id="repoTip" class="note"></div>
+      <button id="btnRedoGuide" class="ghost-btn wide">重新看首次引导</button>
+    </div>
+  </div>
+</div>
+
+<!-- 选游戏 -->
 <div id="page-pick" class="page">
   <div class="panel">
-    <button id="btnBackStart" class="small-btn">返回</button>
+    <button class="small-btn back-btn">‹ 返回</button>
     <h2>选择游戏</h2>
     <button id="btnPickFile" class="big-btn">手动选一个文件</button>
     <input type="file" id="fileInput" hidden>
-    <div id="fileNameDisplay">还没选文件</div>
+    <div id="fileNameDisplay" class="file-box">还没选文件</div>
     <button id="btnEnterGame" class="big-btn" disabled>进入游戏页</button>
   </div>
 </div>
 
+<!-- GBA 机身页 -->
 <div id="page-game" class="page">
   <div id="canvas" class="canvas">
     <div class="body-frame"></div>
     <div class="screw tl"></div><div class="screw tr"></div>
     <div class="screw bl"></div><div class="screw br"></div>
     <div class="top-logo"><span class="moon sm"></span><span class="tstar">✦</span><span class="tname">星夜掌机</span></div>
-    <div class="btn-back" id="btnBackGame">返回</div>
+    <div class="btn-back" id="btnBackGame">‹ 返回</div>
     <div class="screen-frame"></div>
     <div class="screen-slot">
       <div id="gameNameDisplay"></div>
@@ -59,14 +119,20 @@
     <div class="cross-btn" style="left:82px;top:588px" data-key="DOWN">▼</div>
     <div class="ab-btn" style="left:236px;top:556px" data-key="B">B</div>
     <div class="ab-btn" style="left:300px;top:472px" data-key="A">A</div>
-    <div class="ab-label" style="left:236px;top:640px">B</div>
-    <div class="ab-label" style="left:300px;top:556px">A</div>
     <button class="sel-start-btn" style="left:72px" data-key="SELECT">Select</button>
     <button class="sel-start-btn" style="left:236px" data-key="START">Start</button>
     <div class="speaker"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="model">XY-1989 · 星夜掌机</div>
+    <div class="model">星夜掌机</div>
   </div>
 </div>
+
+<!-- 底栏三格 -->
+<nav id="bottomNav" class="hidden">
+  <button data-nav="home"><span class="nav-ico">⌂</span>首页</button>
+  <button data-nav="plugins"><span class="nav-ico">▦</span>插件</button>
+  <button data-nav="settings"><span class="nav-ico">⚙</span>设置</button>
+</nav>
+<div id="toast" class="hidden"></div>
 <script src="app.js"></script>
 </body>
 </html>

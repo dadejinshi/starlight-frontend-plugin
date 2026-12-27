@@ -1,236 +1,171 @@
-(function() {
-    // 全局状态
-    let currentPage = 'start';
-    let selectedFileName = null;
-    let pressedKeys = new Set();
-    let chinTimeout = null;
-    let lastKeyDisplayContent = '';
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var hasShell=!!window.Shell;
+var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
+var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
+var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
+var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
+var UPDATES=[['auto','自动更新'],['wifi','仅 Wi-Fi'],['manual','手动检查']];
+var KEY_LABELS={UP:'上',DOWN:'下',LEFT:'左',RIGHT:'右',A:'A',B:'B',L:'L',R:'R',SELECT:'Select',START:'Start'};
+var CHIN={FAST_FORWARD:'快进',SAVE:'存档',LOAD:'读档',ROTATE:'横竖屏'};
+var settings={theme:'classic-gray',orientation:'portrait',keySize:'medium',updateMode:'auto',repoUrl:DEFAULT_REPO};
+var currentPage='home',selectedFileName=null,pressed=new Set(),chinTimer=null,lastShown='';
+var pages={};['onboarding','home','plugins','settings','pick','game'].forEach(function(n){pages[n]=$('page-'+n)});
 
-    // 元素引用
-    const pages = {
-        start: document.getElementById('page-start'),
-        pick: document.getElementById('page-pick'),
-        game: document.getElementById('page-game')
-    };
-    const pluginVersionEl = document.getElementById('pluginVersion');
-    const shellVersionEl = document.getElementById('shellVersion');
-    const updateTip = document.getElementById('updateTip');
-    const fileInput = document.getElementById('fileInput');
-    const fileNameDisplay = document.getElementById('fileNameDisplay');
-    const btnEnterGame = document.getElementById('btnEnterGame');
-    const canvas = document.getElementById('canvas');
-    const keyDisplay = document.getElementById('keyDisplay');
-    const gameNameDisplay = document.getElementById('gameNameDisplay');
-    const gameNameSmall = document.getElementById('gameNameSmall');
+function getSetting(k,d){try{if(hasShell&&Shell.getSetting)return Shell.getSetting(k,d)||d;var v=localStorage.getItem('xy.'+k);return v===null?d:v}catch(e){return d}}
+function setSetting(k,v){try{if(hasShell&&Shell.setSetting)Shell.setSetting(k,String(v));else localStorage.setItem('xy.'+k,String(v))}catch(e){}}
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.add('hidden')},2200)}
 
-    // 标签映射
-    const KEY_LABELS = {
-        UP: '上', DOWN: '下', LEFT: '左', RIGHT: '右',
-        A: 'A', B: 'B', L: 'L', R: 'R',
-        SELECT: 'Select', START: 'Start'
-    };
-    const CHIN_ACTION_LABELS = {
-        FAST_FORWARD: '快进',
-        SAVE: '存档',
-        LOAD: '读档',
-        ROTATE: '横竖屏'
-    };
+function applySettings(){
+ document.body.dataset.theme=settings.theme;
+ document.body.dataset.keysize=settings.keySize;
+ $('repoInput').value=settings.repoUrl;
+ renderOpts($('setTheme'),THEMES,'theme',true);
+ renderOpts($('setOrientation'),ORIENTS,'orientation');
+ renderOpts($('setKeySize'),KEYSIZES,'keySize');
+ renderOpts($('setUpdateMode'),UPDATES,'updateMode');
+}
+function renderOpts(box,opts,key,swatch){
+ box.innerHTML='';
+ opts.forEach(function(o){
+  var b=document.createElement('button');b.className='opt'+(settings[key]===o[0]?' on':'');
+  b.innerHTML=(swatch?'<span class="sw" style="background:'+o[2]+'"></span>':'')+o[1];
+  b.onclick=function(){settings[key]=o[0];setSetting(key,o[0]);applySettings();if(obStep<4)renderOb()};
+  box.appendChild(b);
+ });
+}
+function loadSettings(){Object.keys(settings).forEach(function(k){settings[k]=getSetting(k,settings[k])})}
 
-    // 初始化
-    function init() {
-        updateVersions();
-        bindEvents();
-        switchPage('start');
-        updateKeyDisplay();
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-    }
+function switchPage(name){
+ Object.keys(pages).forEach(function(n){pages[n].classList.toggle('active',n===name)});
+ currentPage=name;
+ var nav=$('bottomNav');
+ nav.classList.toggle('hidden',['home','plugins','settings'].indexOf(name)<0);
+ nav.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.nav===name)});
+ if(hasShell&&Shell.setPage)try{Shell.setPage(name==='home'?'start':name)}catch(e){}
+ if(name==='game')resizeCanvas();
+}
+window.onShellBack=function(target){
+ var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings'};
+ switchPage(map[target]||'home');
+};
+function goBack(fallback){
+ if(hasShell&&Shell.goBack)try{Shell.goBack();return}catch(e){}
+ switchPage(fallback);
+}
 
-    // 版本显示
-    function updateVersions() {
-        if (window.Shell) {
-            pluginVersionEl.textContent = Shell.pluginVersion();
-            shellVersionEl.textContent = Shell.shellVersion();
-        } else {
-            pluginVersionEl.textContent = '预览';
-            shellVersionEl.textContent = '预览';
-        }
-    }
+/* 插件列表：Shell 只读状态，装卸走空壳管理页（接口§13） */
+function pluginData(){
+ if(hasShell&&Shell.listPlugins){try{var d=JSON.parse(Shell.listPlugins());if(Array.isArray(d)&&d.length)return d}catch(e){}}
+ return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion():'4.0',installed:true,enabled:true,current:true,hasUpdate:false}];
+}
+function statusBadge(p){
+ if(p.hasUpdate)return '<span class="badge up">有更新</span>';
+ if(!p.installed)return '<span class="badge off">未装</span>';
+ if(p.enabled===false)return '<span class="badge off">已停用</span>';
+ return '<span class="badge">'+(p.current?'当前 · 已启用':'已启用')+'</span>';
+}
+function cardHTML(p,actions){
+ return '<div class="plugin-card" data-id="'+p.id+'"><div class="plugin-ico">✦</div><div><b>'+p.name+'</b> '+statusBadge(p)+
+ '<p>'+(p.description||'')+'</p><p>版本 '+(p.versionName||'-')+'</p></div>'+(actions||'')+'</div>';
+}
+function renderPlugins(filter){
+ var list=pluginData();
+ var recent=list.filter(function(p){return !filter||(p.name+p.id).toLowerCase().indexOf(filter.toLowerCase())>=0});
+ $('recentList').innerHTML=recent.length?recent.map(function(p){return cardHTML(p)}).join(''):'<p class="note">没找到这个插件</p>';
+ $('pluginList').innerHTML=list.map(function(p){
+  var acts='<div class="card-actions">'+
+   (p.installed?'<button class="mini-btn" data-act="toggle">'+(p.enabled===false?'启用':'停用')+'</button><button class="mini-btn" data-act="uninstall">卸载</button>'
+               :'<button class="mini-btn" data-act="install">安装</button>')+'</div>';
+  return cardHTML(p,acts);
+ }).join('');
+ document.querySelectorAll('#recentList .plugin-card').forEach(function(c){c.onclick=function(){switchPage('pick')}});
+ document.querySelectorAll('#pluginList .mini-btn').forEach(function(b){
+  b.onclick=function(ev){ev.stopPropagation();toast('装卸停用请长按应用图标走空壳管理页，这里只看状态')};
+ });
+}
 
-    // 页面切换
-    function switchPage(pageName) {
-        Object.keys(pages).forEach(name => {
-            pages[name].classList.remove('active');
-        });
-        pages[pageName].classList.add('active');
-        currentPage = pageName;
-        if (window.Shell) {
-            Shell.setPage(pageName);
-        }
-    }
+/* 首次引导五步 */
+var OB=[
+ {title:'选个主题',desc:'经典灰是 1989 原机味道，之后随时能在设置里换。',key:'theme',opts:THEMES,sw:true},
+ {title:'默认方向',desc:'先竖屏，横屏 1980 造型后面靠插件更新加。',key:'orientation',opts:ORIENTS},
+ {title:'按键大小',desc:'手大选大，游戏页按键整体放大。',key:'keySize',opts:KEYSIZES},
+ {title:'更新方式',desc:'插件更新不用重装应用，自动更新最省事。',key:'updateMode',opts:UPDATES},
+ {title:'选游戏文件',desc:'手动选一个，只记名字，不扫描手机、不读内容。'}
+];
+var obStep=0;
+function renderOb(){
+ var s=OB[obStep];
+ $('obTitle').textContent=(obStep+1)+' / 5 · '+s.title;
+ $('obDesc').textContent=s.desc;
+ $('obDots').innerHTML=OB.map(function(_,i){return '<i class="'+(i===obStep?'on':'')+'"></i>'}).join('');
+ $('obFolder').classList.toggle('hidden',obStep!==4);
+ $('obOptions').classList.toggle('hidden',obStep===4);
+ if(s.key)renderOpts($('obOptions'),s.opts,s.key,s.sw);
+ $('btnObBack').style.visibility=obStep===0?'hidden':'visible';
+ $('btnObNext').textContent=obStep===4?'完成，开始用':'下一步';
+}
+function finishOb(){setSetting('shell.onboardingDone','1');switchPage('home');toast('设置好了，选游戏开玩')}
 
-    // 缩放画布
-    function resizeCanvas() {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const scale = Math.min(vw / 412, vh / 915);
-        canvas.style.transform = `translate(-50%, -50%) scale(${scale})`;
-    }
+/* 选文件 */
+function pickFile(){if(hasShell&&Shell.pickFile)Shell.pickFile();else $('fileInput').click()}
+function handlePicked(name){
+ if(name){selectedFileName=name;$('fileNameDisplay').textContent=name;$('btnEnterGame').disabled=false;$('obFileName').textContent=name}
+ else{selectedFileName=null;$('fileNameDisplay').textContent='还没选文件';$('btnEnterGame').disabled=true}
+}
+window.onFilePicked=handlePicked;
+window.onPluginUpdated=function(v){var t=$('updateTip');t.classList.remove('hidden');t.textContent='插件已更新到 '+v};
 
-    // 事件绑定
-    function bindEvents() {
-        // 启动页
-        document.getElementById('btnStartPick').addEventListener('click', () => switchPage('pick'));
+/* 游戏页按键 */
+function resizeCanvas(){var s=Math.min(innerWidth/412,innerHeight/915);$('canvas').style.transform='translate(-50%,-50%) scale('+s+')'}
+function updateKeyDisplay(){
+ var d=$('keyDisplay');
+ if(!pressed.size){if(lastShown!==''){d.textContent='按任意键';d.style.fontSize='32px';d.style.color='#9fc3ff';lastShown=''}}
+ else{var str=Array.from(pressed).map(function(k){return KEY_LABELS[k]}).join('+');
+  if(str!==lastShown){d.textContent=str;d.style.fontSize='56px';d.style.color='#fff';lastShown=str}}
+}
+function bindKeys(){
+ document.querySelectorAll('[data-key]').forEach(function(el){
+  var k=el.dataset.key;
+  el.addEventListener('pointerdown',function(e){e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}pressed.add(k);el.classList.add('on');updateKeyDisplay()});
+  var off=function(){pressed.delete(k);el.classList.remove('on');updateKeyDisplay()};
+  ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(function(ev){el.addEventListener(ev,off)});
+  el.addEventListener('contextmenu',function(e){e.preventDefault()});
+ });
+ document.querySelectorAll('.chin-btn').forEach(function(btn){
+  btn.addEventListener('pointerdown',function(e){e.preventDefault();clearTimeout(chinTimer);
+   var d=$('keyDisplay');d.textContent=CHIN[btn.dataset.action];d.style.fontSize='40px';d.style.color='#f5c95c';lastShown='chin';
+   chinTimer=setTimeout(function(){lastShown='x';updateKeyDisplay()},1200)});
+  btn.addEventListener('contextmenu',function(e){e.preventDefault()});
+ });
+}
 
-        // 选游戏页
-        document.getElementById('btnBackStart').addEventListener('click', () => switchPage('start'));
-        document.getElementById('btnPickFile').addEventListener('click', pickFile);
-        
-        if (fileInput) {
-            fileInput.addEventListener('change', (e) => {
-                if (e.target.files.length > 0) {
-                    handleFilePicked(e.target.files[0].name);
-                }
-            });
-        }
-
-        btnEnterGame.addEventListener('click', () => {
-            if (selectedFileName) {
-                gameNameDisplay.textContent = selectedFileName;
-                gameNameSmall.textContent = selectedFileName;
-                switchPage('game');
-                setTimeout(resizeCanvas, 100);
-            }
-        });
-
-        // 假游戏页
-        document.getElementById('btnBackGame').addEventListener('click', () => switchPage('pick'));
-
-        // 键盘事件绑定
-        bindKeyEvents();
-        bindChinEvents();
-    }
-
-    // 文件选择
-    function pickFile() {
-        if (window.Shell && typeof Shell.pickFile === 'function') {
-            Shell.pickFile();
-        } else {
-            if (fileInput) {
-                fileInput.click();
-            }
-        }
-    }
-
-    function handleFilePicked(name) {
-        if (name) {
-            selectedFileName = name;
-            fileNameDisplay.textContent = name;
-            btnEnterGame.disabled = false;
-        } else {
-            selectedFileName = null;
-            fileNameDisplay.textContent = '还没选文件';
-            btnEnterGame.disabled = true;
-        }
-    }
-
-    // 键盘事件处理
-    function bindKeyEvents() {
-        const keys = document.querySelectorAll('[data-key]');
-        keys.forEach(el => {
-            const keyName = el.getAttribute('data-key');
-            
-            el.addEventListener('pointerdown', (e) => {
-                e.preventDefault();
-                if (el.setPointerCapture) {
-                    el.setPointerCapture(e.pointerId);
-                }
-                pressedKeys.add(keyName);
-                el.classList.add('on');
-                updateKeyDisplay();
-            });
-
-            const removeKey = () => {
-                pressedKeys.delete(keyName);
-                el.classList.remove('on');
-                updateKeyDisplay();
-            };
-
-            el.addEventListener('pointerup', removeKey);
-            el.addEventListener('pointercancel', removeKey);
-            el.addEventListener('pointerleave', removeKey);
-            el.addEventListener('lostpointercapture', removeKey);
-            
-            // 防止长按菜单
-            el.addEventListener('contextmenu', (e) => e.preventDefault());
-        });
-    }
-
-    function updateKeyDisplay() {
-        if (pressedKeys.size === 0) {
-            if (lastKeyDisplayContent !== 'empty') {
-                keyDisplay.textContent = '按任意键';
-                keyDisplay.style.fontSize = '32px';
-                keyDisplay.style.color = '#4a90e2';
-                lastKeyDisplayContent = 'empty';
-            }
-        } else {
-            // 排序保持美观，虽然Set是无序的，但可以排序
-            const sortedKeys = Array.from(pressedKeys).sort();
-            const displayStr = sortedKeys.map(k => KEY_LABELS[k] || k).join('+');
-            if (displayStr !== lastKeyDisplayContent) {
-                keyDisplay.textContent = displayStr;
-                keyDisplay.style.fontSize = '64px';
-                keyDisplay.style.color = '#fff';
-                lastKeyDisplayContent = displayStr;
-            }
-        }
-    }
-
-    // 下巴按钮事件
-    function bindChinEvents() {
-        const btns = document.querySelectorAll('.chin-btn');
-        btns.forEach(btn => {
-            const action = btn.getAttribute('data-action');
-            
-            const showAction = (e) => {
-                e.preventDefault();
-                // 清除之前的定时器
-                if (chinTimeout) clearTimeout(chinTimeout);
-                
-                keyDisplay.textContent = CHIN_ACTION_LABELS[action];
-                keyDisplay.style.fontSize = '32px';
-                keyDisplay.style.color = '#f5a623';
-                lastKeyDisplayContent = 'chin:' + action;
-                
-                // 1.2秒后恢复（恢复到之前的按键状态或“按任意键”）
-                chinTimeout = setTimeout(() => {
-                    updateKeyDisplay();
-                }, 1200);
-            };
-
-            btn.addEventListener('pointerdown', showAction);
-            // 不需要pointerup触发，因为定时器会自动恢复
-            btn.addEventListener('contextmenu', (e) => e.preventDefault());
-        });
-    }
-
-    // 全局回调
-    window.onFilePicked = function(name) {
-        handleFilePicked(name);
-    };
-
-    window.onPluginUpdated = function(v) {
-        updateTip.classList.remove('hidden');
-        updateTip.textContent = '插件已更新到' + v;
-        // 假设需要显示提示
-    };
-
-    // 启动
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
-
+function init(){
+ loadSettings();applySettings();renderPlugins('');renderOb();
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'4.0 预览';
+ $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
+ document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
+ $('btnSearch').onclick=function(){$('searchBox').classList.toggle('hidden');if(!$('searchBox').classList.contains('hidden'))$('searchInput').focus()};
+ $('searchInput').addEventListener('input',function(e){renderPlugins(e.target.value.trim())});
+ $('btnStartPick').onclick=function(){switchPage('pick')};
+ document.querySelector('.back-btn').onclick=function(){goBack('home')};
+ $('btnPickFile').onclick=pickFile;
+ $('fileInput').addEventListener('change',function(e){if(e.target.files.length)handlePicked(e.target.files[0].name)});
+ $('btnEnterGame').onclick=function(){if(!selectedFileName)return;$('gameNameDisplay').textContent=selectedFileName;$('gameNameSmall').textContent=selectedFileName;switchPage('game')};
+ $('btnBackGame').onclick=function(){goBack('pick')};
+ $('btnSaveRepo').onclick=function(){
+  var v=$('repoInput').value.trim();
+  if(v.indexOf('https://')!==0){$('repoTip').textContent='仓库地址要是 https 开头，没保存。';return}
+  settings.repoUrl=v;setSetting('repoUrl',v);$('repoTip').textContent='已保存。添加新仓库时空壳会先校验清单格式，校验不过不保存。';toast('仓库地址已保存')};
+ $('btnRedoGuide').onclick=function(){obStep=0;renderOb();switchPage('onboarding')};
+ $('btnObBack').onclick=function(){if(obStep>0){obStep--;renderOb()}};
+ $('btnObSkip').onclick=finishOb;
+ $('btnObNext').onclick=function(){if(obStep<4){obStep++;renderOb()}else finishOb()};
+ $('btnObPick').onclick=pickFile;
+ bindKeys();updateKeyDisplay();
+ addEventListener('resize',resizeCanvas);resizeCanvas();
+ switchPage(getSetting('shell.onboardingDone','')==='1'?'home':'onboarding');
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
