@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=17,CURRENT_NAME='5.5';
+var CURRENT_CODE=18,CURRENT_NAME='5.6';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
@@ -121,7 +121,7 @@ function goBack(fallback){
 /* 插件列表：Shell 只读状态，装卸走空壳管理页（接口§13） */
 function pluginData(){
  if(hasShell&&Shell.listPlugins){try{var d=JSON.parse(Shell.listPlugins());if(Array.isArray(d)&&d.length)return d}catch(e){}}
- return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion()  :'5.5',installed:true,enabled:true,current:true,hasUpdate:false}];
+ return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion()  :'5.6',installed:true,enabled:true,current:true,hasUpdate:false}];
 }
 function statusBadge(p){
  if(p.hasUpdate)return '<span class="badge up">有更新</span>';
@@ -485,7 +485,7 @@ function readGamePayload(file){
 }
 
 /* 5.3 大ROM(32-64MB)防卡死:分片写FS并让出主线程+进度,清旧ROM防IDBFS堆积,写完释放JS副本,帧看门狗 */
-var frameCount=0,frameWatchTimer=null;
+var frameCount=0,frameWatchTimer=null,framePollTimer=null,watchdogTrippedGen=0,frameProbeCanvas=null;
 function yieldFrame(){return new Promise(function(r){requestAnimationFrame(function(){setTimeout(r,0)})})}
 function ensureRomMemfs(mod){try{mod.FS.mkdir('/rom')}catch(e){}try{mod.FS.mount(mod.FS.filesystems.MEMFS,{},'/rom')}catch(e){}}
 function writeRomChunked(mod,path,bytes,file){
@@ -503,15 +503,60 @@ function writeRomChunked(mod,path,bytes,file){
  }
  return step().catch(function(e){try{mod.FS.close(stream)}catch(_){}throw e});
 }
+function noteFrame(mod,gen){
+ if(gen!==startGen)return;
+ frameCount++;
+ if(frameCount>1&&watchdogTrippedGen!==gen&&$('btnRetryGame').classList.contains('hidden'))return;
+ clearTimeout(frameWatchTimer);frameWatchTimer=null;
+ if(watchdogTrippedGen===gen){
+  /* 5.6:看门狗误报后只要再有帧/画面,立刻撤重试并恢复,绝不让按钮压住已出画面的游戏 */
+  watchdogTrippedGen=0;gameRunning=true;
+  $('screenSlot').classList.add('running');hideRetry();
+  if(currentPage==='game'&&$('gameMenu').classList.contains('hidden')&&!document.hidden){emuPaused=false;try{mod.resumeGame()}catch(e){}}
+  else emuPaused=true;
+  setStatus('运行中 · 按任意键');
+ }else hideRetry();
+}
+function canvasHasVisibleFrame(){
+ try{
+  var c=$('emuCanvas');if(!c||!c.width||!c.height)return false;
+  if(!frameProbeCanvas){frameProbeCanvas=document.createElement('canvas');frameProbeCanvas.width=60;frameProbeCanvas.height=40}
+  var ctx=frameProbeCanvas.getContext('2d',{willReadFrequently:true});if(!ctx)return false;
+  ctx.clearRect(0,0,60,40);ctx.drawImage(c,0,0,60,40);
+  var d=ctx.getImageData(0,0,60,40).data,lit=0,total=0;
+  for(var i=0;i<d.length;i+=16){total++;if(d[i+3]>16&&(d[i]>24||d[i+1]>24||d[i+2]>24))lit++}
+  return total>0&&lit/total>0.02;
+ }catch(e){return false}
+}
 function armFrameWatch(mod,gen,bytesLen){
- frameCount=0;clearTimeout(frameWatchTimer);
- try{mod.addCoreCallbacks({videoFrameEndedCallback:function(){frameCount++},
+ frameCount=0;watchdogTrippedGen=0;
+ clearTimeout(frameWatchTimer);clearInterval(framePollTimer);
+ /* 必须在 loadGame 成功后注册:载入前注册会被核心重置,画面已出但计数仍为0而误报(魂金实证) */
+ try{mod.addCoreCallbacks({
+  videoFrameStartedCallback:function(){noteFrame(mod,gen)},
+  videoFrameEndedCallback:function(){noteFrame(mod,gen)},
   coreCrashedCallback:function(){if(gen===startGen)setStatus('内核崩溃：这个大包可能超出当前开源内核支持，点菜单退出换游戏')}})}catch(e){}
+ var polls=0;
+ framePollTimer=setInterval(function(){
+  polls++;
+  if(gen!==startGen||polls>40){clearInterval(framePollTimer);framePollTimer=null;return}
+  if(canvasHasVisibleFrame()){noteFrame(mod,gen);clearInterval(framePollTimer);framePollTimer=null}
+ },500);
  frameWatchTimer=setTimeout(function(){
-  if(gen!==startGen||!gameRunning)return;
-  if(frameCount===0){gameRunning=false;try{mod.pauseGame()}catch(e){}
-   setStatus('卡住检测：'+Math.round(bytesLen/1048576)+'MB大包10秒无画面。GBA上限32MB，若为64MB扩容包需celio类银行切换内核；点重试');
-   showRetry('retry');}
+  if(gen!==startGen||!gameRunning||frameCount>0)return;
+  if(canvasHasVisibleFrame()){noteFrame(mod,gen);return}
+  watchdogTrippedGen=gen;gameRunning=false;try{mod.pauseGame()}catch(e){}
+  setStatus('卡住检测：'+Math.round(bytesLen/1048576)+'MB大包10秒无画面。GBA上限32MB，若为64MB扩容包需celio类银行切换内核；点重试');
+  showRetry('retry');
+  /* 误报兜底:暂停后画面若已在屏上,轮询探到立刻自动隐藏重试并恢复 */
+  if(!framePollTimer){
+   var latePolls=0;
+   framePollTimer=setInterval(function(){
+    latePolls++;
+    if(gen!==startGen||watchdogTrippedGen!==gen||latePolls>20){clearInterval(framePollTimer);framePollTimer=null;return}
+    if(canvasHasVisibleFrame()){noteFrame(mod,gen);clearInterval(framePollTimer);framePollTimer=null}
+   },500);
+  }
  },10000);
 }
 function startGame(){
@@ -551,7 +596,6 @@ function startGame(){
    return yieldFrame();
    }).then(function(){
    if(gen!==startGen)throw {stale:true};
-   armFrameWatch(r.mod,gen,bytesLen);
    var t0=Date.now();
    if(!r.mod.loadGame('/rom/'+safe))
     throw new Error('loadGame 失败，文件可能不是有效的 GBA 游戏'+(/\.7z$/i.test(file.name)?'（.7z 请先解压成 .gba 或 .zip）':''));
@@ -559,6 +603,7 @@ function startGame(){
    try{r.mod.gameName='/rom/'+safe;r.mod.saveName='/data/saves/'+safe.replace(/\.[^.]+$/,'')+'.sav'}catch(e){} gameRunning=true;ffOn=false;emuStarting=false;
    try{if(r.mod.SDL2&&r.mod.SDL2.audioContext&&r.mod.SDL2.audioContext.resume)r.mod.SDL2.audioContext.resume()}catch(e){}
    $('screenSlot').classList.add('running');hideRetry();
+   armFrameWatch(r.mod,gen,bytesLen);
    var v=validateCanvas();
    setStatus(v.ok?'运行中 · 按任意键':'运行中 · 画面尺寸异常('+v.internal+')已强制铺满');
    setTimeout(validateCanvas,120);setTimeout(validateCanvas,600);
@@ -730,7 +775,7 @@ function applyCheats(){
 
 function init(){
  loadSettings();applySettings();renderPlugins('');renderOb();
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion() :'5.5预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion() :'5.6预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  $('btnSearch').onclick=function(){$('searchBox').classList.toggle('hidden');if(!$('searchBox').classList.contains('hidden'))$('searchInput').focus()};
