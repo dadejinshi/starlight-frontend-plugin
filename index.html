@@ -301,6 +301,7 @@
   </div>
 </div>
 <div id="toast" class="hidden"></div>
+<!-- 模块顺序不可换：游戏库 → 按键 → 画面 → 编排（app.js 启动时依赖前三者，6.0 另有乱序等待护栏） -->
 <script src="xy-library.js"></script>
 <script src="xy-input.js"></script>
 <script src="xy-display.js"></script>
