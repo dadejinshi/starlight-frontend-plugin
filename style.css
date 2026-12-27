@@ -202,3 +202,13 @@ body[data-theme="transparent"]{--pagebg:#123527;--surface:#ffffff22;--line:#ffff
 .cheat-main code{font-family:monospace;font-size:12px;color:var(--sub)}
 .preview-row{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:14px}
 .preview-row span{color:var(--sub);flex:none}.preview-row b{text-align:right;word-break:break-all}
+
+/* 5.2 zip 选游戏 + 黑屏修复 + 状态不遮画面 */
+/* SDL 会写内联尺寸压过样式表：!important 铺满 324x216(3:2) 槽，240x160 完整 contain 不裁切 */
+#emuCanvas{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:100%;max-height:100%;margin:0!important;padding:0!important;border:0;object-fit:contain;object-position:center;transform:none!important}
+.screen-slot.running #keyDisplay{display:none!important}
+#keyDisplay{top:60px;padding:0 16px;line-height:1.45;word-break:break-all}
+#gameNameSmall{top:272px;height:16px;font-size:11px}
+#gameStatus{position:absolute;left:44px;top:289px;width:324px;height:14px;line-height:14px;font-size:11px;color:#f5c95c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3;text-align:left}
+#btnRetryGame{position:absolute;left:136px;top:178px;width:140px;height:52px;z-index:7;border:0;border-radius:14px;font-size:17px;font-weight:700;background:linear-gradient(180deg,#f5c95c,#d9a441);color:#3a2c00;box-shadow:0 5px 0 #9a741f;cursor:pointer}
+#btnRetryGame:active{transform:translateY(3px);box-shadow:0 2px 0 #9a741f}

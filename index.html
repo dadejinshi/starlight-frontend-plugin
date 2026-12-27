@@ -131,8 +131,8 @@
     <button class="small-btn back-btn">‹ 返回</button>
     <h2>选择游戏</h2>
     <button id="btnPickFile" class="big-btn">手动选一个游戏文件</button>
-    <p class="note center">这里只收游戏文件；导入插件请去「插件」页</p>
-    <input type="file" id="fileInput" accept=".gba,.gbc,.gb,.7z" hidden>
+    <p class="note center">支持 .gba/.gbc/.gb，也支持装着游戏的 .zip（自动取出里面的游戏，exe 补丁会忽略）；导入插件请去「插件」页</p>
+    <input type="file" id="fileInput" accept=".gba,.gbc,.gb,.zip,.7z,application/zip" hidden>
     <div id="fileNameDisplay" class="file-box">还没选文件</div>
     <button id="btnEnterGame" class="big-btn" disabled>进入游戏页</button>
   </div>
@@ -151,6 +151,8 @@
       <div id="gameNameDisplay"></div>
       <div id="keyDisplay">按任意键</div>
     </div>
+    <div id="gameStatus" role="status"></div>
+    <button id="btnRetryGame" class="hidden">重试启动</button>
     <div class="power"><span class="led"></span>电源</div>
     <div id="gameNameSmall"></div>
     <button class="chin-btn" style="left:32px" data-action="FAST_FORWARD">快进</button>
