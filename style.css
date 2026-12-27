@@ -191,3 +191,14 @@ body[data-theme="transparent"]{--pagebg:#123527;--surface:#ffffff22;--line:#ffff
 .tune-opts{flex-direction:column;align-items:stretch;gap:10px}
 .tune-foot{display:flex;gap:10px;margin-top:18px;align-items:stretch}
 .tune-foot .ghost-btn{flex:1}
+
+/* 5.1 暂停菜单 / 金手指 / 导入预览 */
+.game-menu{min-width:190px}
+.game-menu-title{padding:10px 14px 4px;font-size:13px;color:#f5c95c;font-weight:700}
+.cheat-code{width:100%;box-sizing:border-box;font-family:monospace;resize:vertical}
+.cheat-master{display:flex;gap:8px;align-items:center;margin:12px 0;color:var(--ink);font-size:14px}
+.cheat-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0;display:flex;gap:12px;align-items:flex-start}
+.cheat-main{flex:1;min-width:0}.cheat-main p{margin:4px 0;color:var(--sub);font-size:13px;word-break:break-all}
+.cheat-main code{font-family:monospace;font-size:12px;color:var(--sub)}
+.preview-row{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:14px}
+.preview-row span{color:var(--sub);flex:none}.preview-row b{text-align:right;word-break:break-all}

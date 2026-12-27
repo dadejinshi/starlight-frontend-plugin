@@ -159,8 +159,14 @@
     <button class="chin-btn" style="left:245px" data-action="LOAD">读档</button>
     <button class="chin-btn" style="left:316px" data-action="ROTATE">横竖屏</button>
     <div id="gameMenu" class="game-menu hidden">
-      <button data-menu="back">返回</button>
-      <button data-menu="settings">设置</button>
+      <div class="game-menu-title">已暂停</div>
+      <button data-menu="continue">继续游戏</button>
+      <button data-menu="save">存档（槽 1）</button>
+      <button data-menu="load">读档（槽 1）</button>
+      <button data-menu="cheats">金手指</button>
+      <button data-menu="tune">微调</button>
+      <button data-menu="settings">GBA 插件设置</button>
+      <button data-menu="back">返回选游戏</button>
       <button data-menu="exit">退出</button>
     </div>
     <div class="lr-btn" style="left:32px" data-key="L">L</div>
@@ -177,6 +183,46 @@
     <button class="sel-start-btn" style="left:236px" data-key="START">Start</button>
     <div class="speaker"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="model">星夜掌机</div>
+  </div>
+</div>
+
+<!-- 金手指页：按游戏存，生成 .cheats 喂 mGBA 内核 -->
+<div id="page-cheats" class="page">
+  <div class="wrap">
+    <header class="topbar">
+      <button id="btnCheatsBack" class="icon-btn">‹ 返回</button>
+      <div class="head-mid"><b class="page-title">金手指</b><p class="page-desc" id="cheatsGameName">当前游戏</p></div>
+      <span class="icon-btn ghost-space"></span>
+    </header>
+    <p class="note">默认全关。打开前先存档；代码与游戏版本/地区强绑定，格式选错可能死机。改动后点「应用到内核」，若没生效重进游戏再试。</p>
+    <div id="cheatList"></div>
+    <section class="set-card">
+      <div class="set-title">添加金手指</div>
+      <div class="set-label">名称</div>
+      <input id="cheatName" class="text-input" placeholder="如 无限金钱">
+      <div class="set-label">类型</div>
+      <div class="opt-grid" id="cheatTypeOpts"></div>
+      <label class="cheat-master"><input type="checkbox" id="cheatMaster"> 这是主码（Master / Enable）</label>
+      <div class="set-label">代码（每行一条，可多行粘贴）</div>
+      <textarea id="cheatCode" class="text-input cheat-code" rows="4" spellcheck="false" placeholder="82025BFE 423F"></textarea>
+      <div id="cheatTip" class="note"></div>
+      <button id="btnCheatAdd" class="big-btn">添加（默认关闭）</button>
+    </section>
+    <button id="btnCheatApply" class="big-btn">应用到内核</button>
+    <div id="cheatApplyTip" class="note"></div>
+  </div>
+</div>
+
+<!-- 导入预览：确认才装 -->
+<div id="previewBackdrop" class="tune-backdrop hidden">
+  <div class="tune-modal" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="tune-head"><div><b id="previewTitle">导入预览</b><p class="page-desc">看清再装，取消不会保存任何东西</p></div>
+    <button id="btnPreviewClose" class="icon-btn" aria-label="关闭">✕</button></div>
+    <div id="previewBody"></div>
+    <div class="tune-foot">
+      <button id="btnPreviewCancel" class="ghost-btn">取消</button>
+      <button id="btnPreviewConfirm" class="big-btn inline">确认导入</button>
+    </div>
   </div>
 </div>
 
