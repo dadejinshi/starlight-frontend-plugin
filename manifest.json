@@ -1,9 +1,9 @@
 {
-  "versionCode": 4,
-  "versionName": "2.0",
+  "versionCode": 5,
+  "versionName": "3.0",
   "files": {
-    "index.html": "00567dae7f3b0cce841aba3e8242819c72d36a08d9d37b54213106d62bb05db1",
-    "style.css": "c6ea7397372f4322974de9d2f480f7cd801d12909e181776e7f3ef335af65bb9",
-    "app.js": "5d4348c87c5b22c87f22352549016d108a030049af1035e7408d679eca93344a"
+    "index.html": "6d727bcd896c017ec7bf51e544731ddf675cd51d8bf61ff89df15fab16d54b04",
+    "style.css": "e523e6e750f61c0ddd0f1f50193434ba94f60ec26528d92702fe7d8399cb7fe5",
+    "app.js": "e704cd55cdc21505592252abb74a28cfdf4b56c95ae1df42a49835d574ecca53"
   }
 }

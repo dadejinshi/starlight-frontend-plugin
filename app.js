@@ -146,11 +146,13 @@
                     el.setPointerCapture(e.pointerId);
                 }
                 pressedKeys.add(keyName);
+                el.classList.add('on');
                 updateKeyDisplay();
             });
 
             const removeKey = () => {
                 pressedKeys.delete(keyName);
+                el.classList.remove('on');
                 updateKeyDisplay();
             };
 
