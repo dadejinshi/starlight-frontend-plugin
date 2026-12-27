@@ -51,6 +51,8 @@
 <div id="page-plugins" class="page">
   <div class="wrap">
     <header class="topbar"><b class="page-title">插件</b></header>
+    <button id="btnCheckUpdate" class="big-btn">检查插件更新</button>
+    <div id="updateStatus" class="update-status hidden" role="status"></div>
     <div id="pluginList"></div>
     <p class="note">装卸停用走空壳管理页（长按应用图标），这里只看状态；停用后回退内置兜底，不白屏。</p>
   </div>
@@ -74,7 +76,32 @@
       <button id="btnSaveRepo" class="big-btn">保存仓库地址</button>
       <div id="repoTip" class="note"></div>
       <button id="btnRedoGuide" class="ghost-btn wide">重新看首次引导</button>
+      <div class="set-label">插件订阅</div>
+      <button id="btnSubscriptions" class="big-btn">订阅管理</button>
     </div>
+  </div>
+</div>
+
+<!-- 订阅管理 -->
+<div id="page-subscriptions" class="page">
+  <div class="wrap">
+    <header class="topbar">
+      <button id="btnSubBack" class="icon-btn">‹ 返回</button>
+      <b class="page-title">订阅管理</b>
+      <button id="btnSubAdd" class="icon-btn">＋ 添加</button>
+    </header>
+    <div id="subAddBox" class="set-card hidden">
+      <div class="set-label">粘贴 GitHub 仓库链接</div>
+      <input id="subUrlInput" class="text-input" type="url" spellcheck="false" placeholder="https://github.com/作者/仓库">
+      <button id="btnSubImport" class="big-btn">导入并校验</button>
+      <div id="subAddTip" class="note"></div>
+    </div>
+    <div id="subList"></div>
+    <div id="subTutorial" class="set-card hidden">
+      <div class="set-label">订阅教程</div>
+      <p class="note">1. 点右上角「添加」，粘贴插件仓库的 GitHub 链接。<br>2. 导入时会校验仓库里有没有插件清单，校验通过才保存。<br>3. 开关关掉的订阅不参与更新检查，已装插件不受影响。<br>4. 只加你信任的仓库，插件文件还会逐个校验哈希。</p>
+    </div>
+    <button id="btnSubTutorial" class="ghost-btn wide">订阅教程</button>
   </div>
 </div>
 

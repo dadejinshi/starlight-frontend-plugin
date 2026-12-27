@@ -3,6 +3,8 @@
 var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
+var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
+var CURRENT_CODE=8,CURRENT_NAME='4.2';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
@@ -11,7 +13,7 @@ var KEY_LABELS={UP:'上',DOWN:'下',LEFT:'左',RIGHT:'右',A:'A',B:'B',L:'L',R:'
 var CHIN={FAST_FORWARD:'快进',SAVE:'存档',LOAD:'读档',ROTATE:'横竖屏'};
 var settings={theme:'classic-gray',orientation:'portrait',keySize:'medium',updateMode:'auto',repoUrl:DEFAULT_REPO};
 var currentPage='home',selectedFileName=null,pressed=new Set(),chinTimer=null,lastShown='';
-var pages={};['onboarding','home','plugins','settings','pick','game'].forEach(function(n){pages[n]=$('page-'+n)});
+var pages={};['onboarding','home','plugins','settings','subscriptions','pick','game'].forEach(function(n){pages[n]=$('page-'+n)});
 
 function getSetting(k,d){try{if(hasShell&&Shell.getSetting)return Shell.getSetting(k,d)||d;var v=localStorage.getItem('xy.'+k);return v===null?d:v}catch(e){return d}}
 function setSetting(k,v){try{if(hasShell&&Shell.setSetting)Shell.setSetting(k,String(v));else localStorage.setItem('xy.'+k,String(v))}catch(e){}}
@@ -47,7 +49,7 @@ function switchPage(name){
  if(name==='game')resizeCanvas();else $('gameMenu').classList.add('hidden');
 }
 window.onShellBack=function(target){
- var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings'};
+ var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings',subscriptions:'subscriptions'};
  switchPage(map[target]||'home');
 };
 function goBack(fallback){
@@ -58,7 +60,7 @@ function goBack(fallback){
 /* 插件列表：Shell 只读状态，装卸走空壳管理页（接口§13） */
 function pluginData(){
  if(hasShell&&Shell.listPlugins){try{var d=JSON.parse(Shell.listPlugins());if(Array.isArray(d)&&d.length)return d}catch(e){}}
- return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion():'4.1',installed:true,enabled:true,current:true,hasUpdate:false}];
+ return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion():'4.2',installed:true,enabled:true,current:true,hasUpdate:false}];
 }
 function statusBadge(p){
  if(p.hasUpdate)return '<span class="badge up">有更新</span>';
@@ -84,6 +86,106 @@ function renderPlugins(filter){
  document.querySelectorAll('#pluginList .mini-btn').forEach(function(b){
   b.onclick=function(ev){ev.stopPropagation();toast('装卸停用请长按应用图标走空壳管理页，这里只看状态')};
  });
+}
+
+/* 检查插件更新：接口v2无此桥方法，优先桥（未来），否则fetch固定仓库raw清单对比versionCode */
+function setUpdateStatus(cls,msg){
+ var s=$('updateStatus');s.className='update-status '+cls;s.textContent=msg;
+}
+function checkPluginUpdate(){
+ var btn=$('btnCheckUpdate');btn.disabled=true;btn.textContent='正在检查…';
+ setUpdateStatus('checking','正在查仓库新版…');
+ function done(cls,msg){setUpdateStatus(cls,msg);btn.disabled=false;btn.textContent='检查插件更新'}
+ function compare(remote){
+  if(!remote||typeof remote.versionCode!=='number')throw new Error('bad manifest');
+  if(remote.versionCode>CURRENT_CODE)done('has','有新版 '+(remote.versionName||remote.versionCode)+'，重开应用自动更新（当前 '+CURRENT_NAME+'）');
+  else done('latest','已是最新版 '+CURRENT_NAME);
+ }
+ if(hasShell&&Shell.checkPluginUpdate){
+  try{var r=Shell.checkPluginUpdate();if(r&&r.then)r.then(compare).catch(function(){done('fail','检查失败，继续用缓存版 '+CURRENT_NAME)});else compare(typeof r==='string'?JSON.parse(r):r)}
+  catch(e){done('fail','检查失败，继续用缓存版 '+CURRENT_NAME)}
+  return;
+ }
+ var ctl=('AbortController' in window)?new AbortController():null;
+ var timer=ctl?setTimeout(function(){ctl.abort()},5000):null;
+ fetch(MANIFEST_URL+'?t='+Date.now(),ctl?{signal:ctl.signal,cache:'no-store'}:{cache:'no-store'})
+  .then(function(resp){if(!resp.ok)throw new Error(resp.status);return resp.json()})
+  .then(function(m){if(timer)clearTimeout(timer);compare(m)})
+  .catch(function(){if(timer)clearTimeout(timer);done('fail','检查失败，继续用缓存版 '+CURRENT_NAME)});
+}
+
+/* 订阅管理：版式自研，数据存设置桥；默认仓不可删只可停用（接口§11） */
+var DEFAULT_SUB={name:'星夜插件仓',url:'https://github.com/dadejinshi/starlight-frontend-plugin',enabled:true,isDefault:true};
+function loadSubs(){
+ try{var d=JSON.parse(getSetting('subscriptions',''));if(Array.isArray(d)&&d.length)return d}catch(e){}
+ return [JSON.parse(JSON.stringify(DEFAULT_SUB))];
+}
+function saveSubs(list){setSetting('subscriptions',JSON.stringify(list))}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function renderSubs(){
+ var list=loadSubs();
+ $('subList').innerHTML=list.map(function(s,i){
+  return '<div class="sub-card"><div class="sub-main"><b>'+esc(s.name)+'</b>'+(s.isDefault?' <span class="badge">默认</span>':'')+
+   '<p class="sub-url">'+esc(s.url)+'</p></div>'+
+   '<label class="switch"><input type="checkbox" data-sub-toggle="'+i+'"'+(s.enabled?' checked':'')+'><span></span></label>'+
+   '<div class="sub-menu-wrap"><button class="dots-btn" data-sub-menu="'+i+'" aria-label="更多">⋮</button>'+
+   '<div class="sub-menu hidden" id="subMenu'+i+'">'+
+   '<button data-sub-copy="'+i+'">复制链接</button>'+
+   (s.isDefault?'<button disabled>默认仓不可删除</button>':'<button data-sub-del="'+i+'">删除订阅</button>')+
+   '</div></div></div>';
+ }).join('');
+ document.querySelectorAll('[data-sub-toggle]').forEach(function(t){
+  t.onchange=function(){var l=loadSubs();l[+t.dataset.subToggle].enabled=t.checked;saveSubs(l);toast(t.checked?'订阅已启用':'订阅已停用，不参与更新检查')};
+ });
+ document.querySelectorAll('[data-sub-menu]').forEach(function(b){
+  b.onclick=function(){var m=$('subMenu'+b.dataset.subMenu);var was=m.classList.contains('hidden');
+   document.querySelectorAll('.sub-menu').forEach(function(x){x.classList.add('hidden')});
+   if(was)m.classList.remove('hidden')};
+ });
+ document.querySelectorAll('[data-sub-copy]').forEach(function(b){
+  b.onclick=function(){var u=loadSubs()[+b.dataset.subCopy].url;
+   if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){toast('链接已复制')},function(){toast(u)});else toast(u)};
+ });
+ document.querySelectorAll('[data-sub-del]').forEach(function(b){
+  b.onclick=function(){var l=loadSubs();l.splice(+b.dataset.subDel,1);saveSubs(l);renderSubs();toast('订阅已删除，已装插件不受影响')};
+ });
+}
+function parseRepoUrl(v){
+ v=v.trim();
+ var m=v.match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/.*)?$/);
+ if(m)return{owner:m[1],repo:m[2],url:'https://github.com/'+m[1]+'/'+m[2],
+  index:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/main/index.json',
+  manifest:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/main/manifest.json'};
+ m=v.match(/^https:\/\/raw\.githubusercontent\.com\/([\w.-]+)\/([\w.-]+)\/[\w.-]+\/(?:index|manifest)\.json$/);
+ if(m)return{owner:m[1],repo:m[2],url:'https://github.com/'+m[1]+'/'+m[2],index:v,manifest:v};
+ return null;
+}
+function importSub(){
+ var tip=$('subAddTip'),btn=$('btnSubImport');
+ var info=parseRepoUrl($('subUrlInput').value);
+ if(!info){tip.textContent='链接不对：要 https://github.com/作者/仓库 这样的 GitHub 仓库链接。';return}
+ var list=loadSubs();
+ if(list.some(function(s){return s.url===info.url})){tip.textContent='这个仓库已经订阅过了。';return}
+ btn.disabled=true;btn.textContent='校验中…';tip.textContent='正在校验仓库清单…';
+ function fail(){btn.disabled=false;btn.textContent='导入并校验';tip.textContent='校验失败：仓库里没找到可用的插件清单（index.json / manifest.json），没导入。只加信任的仓库。'}
+ function ok(name){
+  list.push({name:name||info.repo,url:info.url,enabled:true,isDefault:false});
+  saveSubs(list);renderSubs();
+  btn.disabled=false;btn.textContent='导入并校验';$('subUrlInput').value='';
+  tip.textContent='导入成功，已启用。';toast('订阅已添加');
+ }
+ function tryFetch(url,isIndex,next){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var timer=ctl?setTimeout(function(){ctl.abort()},5000):null;
+  fetch(url,ctl?{signal:ctl.signal,cache:'no-store'}:{cache:'no-store'})
+   .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+   .then(function(d){if(timer)clearTimeout(timer);
+    if(isIndex&&Array.isArray(d.plugins)&&d.plugins.length)ok(d.repoName);
+    else if(!isIndex&&typeof d.versionCode==='number')ok(info.repo);
+    else if(next)next();else fail()})
+   .catch(function(){if(timer)clearTimeout(timer);if(next)next();else fail()});
+ }
+ tryFetch(info.index,true,function(){tryFetch(info.manifest,false,null)});
 }
 
 /* 首次引导五步 */
@@ -143,12 +245,19 @@ function bindKeys(){
 
 function init(){
  loadSettings();applySettings();renderPlugins('');renderOb();
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'4.1预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'4.2预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  $('btnSearch').onclick=function(){$('searchBox').classList.toggle('hidden');if(!$('searchBox').classList.contains('hidden'))$('searchInput').focus()};
  $('searchInput').addEventListener('input',function(e){renderPlugins(e.target.value.trim())});
  $('btnStartPick').onclick=function(){switchPage('pick')};
+ $('btnCheckUpdate').onclick=checkPluginUpdate;
+ renderSubs();
+ $('btnSubscriptions').onclick=function(){renderSubs();switchPage('subscriptions')};
+ $('btnSubBack').onclick=function(){goBack('settings')};
+ $('btnSubAdd').onclick=function(){$('subAddBox').classList.toggle('hidden');if(!$('subAddBox').classList.contains('hidden'))$('subUrlInput').focus()};
+ $('btnSubImport').onclick=importSub;
+ $('btnSubTutorial').onclick=function(){$('subTutorial').classList.toggle('hidden')};
  document.querySelector('.back-btn').onclick=function(){goBack('home')};
  $('btnPickFile').onclick=pickFile;
  $('fileInput').addEventListener('change',function(e){if(e.target.files.length)handlePicked(e.target.files[0].name)});
