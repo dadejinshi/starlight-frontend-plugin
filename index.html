@@ -186,6 +186,19 @@
   <button data-nav="plugins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>插件</button>
   <button data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>设置</button>
 </nav>
+
+<!-- 插件微调弹窗：开关/滑杆/选项/恢复默认/完成 -->
+<div id="tuneBackdrop" class="tune-backdrop hidden">
+  <div class="tune-modal" role="dialog" aria-modal="true" aria-labelledby="tuneTitle">
+    <div class="tune-head"><div><b id="tuneTitle">GBA 前端 · 微调</b><p class="page-desc">改动实时生效，自动保存</p></div>
+    <button id="btnTuneClose" class="icon-btn" aria-label="关闭">✕</button></div>
+    <div id="tuneBody"></div>
+    <div class="tune-foot">
+      <button id="btnTuneReset" class="ghost-btn">恢复默认</button>
+      <button id="btnTuneDone" class="big-btn inline">完成</button>
+    </div>
+  </div>
+</div>
 <div id="toast" class="hidden"></div>
 <script src="app.js"></script>
 </body>

@@ -4,14 +4,15 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=10,CURRENT_NAME='4.4';
+var CURRENT_CODE=11,CURRENT_NAME='4.5';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
 var UPDATES=[['auto','自动更新'],['wifi','仅 Wi-Fi'],['manual','手动检查']];
 var KEY_LABELS={UP:'上',DOWN:'下',LEFT:'左',RIGHT:'右',A:'A',B:'B',L:'L',R:'R',SELECT:'Select',START:'Start'};
 var CHIN={FAST_FORWARD:'快进',SAVE:'存档',LOAD:'读档',ROTATE:'横竖屏'};
-var settings={theme:'classic-gray',orientation:'portrait',keySize:'medium',speedGear:'2',keyOpacity:'100',screenScale:'100',updateMode:'auto',repoUrl:DEFAULT_REPO};
+var TUNE_DEFAULTS={keyScale:'100',keyOpacity:'100',screenScale:'100',speedGear:'2',orientation:'portrait',showKeyHint:'1',keyVibrate:'0'};
+var settings={theme:'classic-gray',orientation:'portrait',keySize:'medium',speedGear:'2',keyOpacity:'100',screenScale:'100',keyScale:'100',showKeyHint:'1',keyVibrate:'0',updateMode:'auto',repoUrl:DEFAULT_REPO};
 var currentPage='home',gbaSetFrom='settings',selectedFileName=null,selectedFile=null,pressed=new Set(),chinTimer=null,lastShown='';
 var emu=null,emuStarting=false,ffOn=false,gameRunning=false;
 var pages={};['onboarding','home','plugins','settings','gba-settings','pick','game'].forEach(function(n){pages[n]=$('page-'+n)});
@@ -27,6 +28,7 @@ function applySettings(){
  renderOpts($('setTheme'),THEMES,'theme',true);
  document.body.style.setProperty('--key-opacity',(+settings.keyOpacity||100)/100);
  document.body.style.setProperty('--screen-scale',(+settings.screenScale||100)/100);
+ document.body.style.setProperty('--ks',(+settings.keyScale||100)/100);
  if($('gbaSettingsList'))renderGbaSettings();
  renderOpts($('setUpdateMode'),UPDATES,'updateMode');
 }
@@ -35,7 +37,7 @@ function renderOpts(box,opts,key,swatch){
  opts.forEach(function(o){
   var b=document.createElement('button');b.className='opt'+(settings[key]===o[0]?' on':'');
   b.innerHTML=(swatch?'<span class="sw" style="background:'+o[2]+'"></span>':'')+o[1];
-  b.onclick=function(){settings[key]=o[0];setSetting(key,o[0]);applySettings();if(obStep<4)renderOb()};
+  b.onclick=function(){settings[key]=o[0];setSetting(key,o[0]);if(key==='keySize'){settings.keyScale=o[0]==='small'?'88':o[0]==='large'?'112':'100';setSetting('keyScale',settings.keyScale)}applySettings();if(obStep<4)renderOb()};
   box.appendChild(b);
  });
 }
@@ -86,7 +88,7 @@ function goBack(fallback){
 /* 插件列表：Shell 只读状态，装卸走空壳管理页（接口§13） */
 function pluginData(){
  if(hasShell&&Shell.listPlugins){try{var d=JSON.parse(Shell.listPlugins());if(Array.isArray(d)&&d.length)return d}catch(e){}}
- return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion():'4.4',installed:true,enabled:true,current:true,hasUpdate:false}];
+ return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion():'4.5',installed:true,enabled:true,current:true,hasUpdate:false}];
 }
 function statusBadge(p){
  if(p.hasUpdate)return '<span class="badge up">有更新</span>';
@@ -103,14 +105,14 @@ function renderPlugins(filter){
  var recent=list.filter(function(p){return !filter||(p.name+p.id).toLowerCase().indexOf(filter.toLowerCase())>=0});
  $('recentList').innerHTML=recent.length?recent.map(function(p){return cardHTML(p)}).join(''):'<p class="note">没找到这个插件</p>';
  $('pluginList').innerHTML=list.map(function(p){
-  var acts='<div class="card-actions"><button class="mini-btn" data-act="gba-settings">设置</button>'+
+  var acts='<div class="card-actions"><button class="mini-btn" data-act="tune">微调</button><button class="mini-btn" data-act="gba-settings">设置</button>'+
    (p.installed?'<button class="mini-btn" data-act="toggle">'+(p.enabled===false?'启用':'停用')+'</button><button class="mini-btn" data-act="uninstall">卸载</button>'
                :'<button class="mini-btn" data-act="install">安装</button>')+'</div>';
   return cardHTML(p,acts);
  }).join('');
  document.querySelectorAll('#recentList .plugin-card').forEach(function(c){c.onclick=function(){switchPage('pick')}});
  document.querySelectorAll('#pluginList .mini-btn').forEach(function(b){
-  b.onclick=function(ev){ev.stopPropagation();if(b.dataset.act==='gba-settings'){gbaSetFrom='plugins';switchPage('gba-settings')}else toast('装卸停用请长按应用图标走空壳管理页，这里只看状态')};
+  b.onclick=function(ev){ev.stopPropagation();if(b.dataset.act==='tune')openTune();else if(b.dataset.act==='gba-settings'){gbaSetFrom='plugins';switchPage('gba-settings')}else toast('装卸停用请长按应用图标走空壳管理页，这里只看状态')};
  });
 }
 
@@ -364,6 +366,7 @@ function emuKey(k,down){
 function resizeCanvas(){var s=Math.min(innerWidth/412,innerHeight/915);$('canvas').style.transform='translate(-50%,-50%) scale('+s+')'}
 function updateKeyDisplay(){
  var d=$('keyDisplay');
+ if(settings.showKeyHint==='0'&&pressed.size){d.textContent='';lastShown='hidden';return}
  if(!pressed.size){if(lastShown!==''){d.textContent=gameRunning?'运行中 · 按任意键':'按任意键';d.style.fontSize=gameRunning?'15px':'32px';d.style.color='#9fc3ff';lastShown=''}}
  else{var str=Array.from(pressed).map(function(k){return KEY_LABELS[k]}).join('+');
   if(str!==lastShown){d.textContent=str;d.style.fontSize=gameRunning?'15px':'56px';d.style.color='#fff';lastShown=str}}
@@ -371,7 +374,7 @@ function updateKeyDisplay(){
 function bindKeys(){
  document.querySelectorAll('[data-key]').forEach(function(el){
   var k=el.dataset.key;
-  el.addEventListener('pointerdown',function(e){e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}pressed.add(k);el.classList.add('on');emuKey(k,true);updateKeyDisplay()});
+  el.addEventListener('pointerdown',function(e){e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}pressed.add(k);el.classList.add('on');if(settings.keyVibrate==='1'&&navigator.vibrate)try{navigator.vibrate(10)}catch(_){}emuKey(k,true);updateKeyDisplay()});
   var off=function(){if(pressed.has(k))emuKey(k,false);pressed.delete(k);el.classList.remove('on');updateKeyDisplay()};
   ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(function(ev){el.addEventListener(ev,off)});
   el.addEventListener('contextmenu',function(e){e.preventDefault()});
@@ -390,9 +393,60 @@ function bindKeys(){
  });
 }
 
+/* 4.5 插件微调弹窗：开关/滑杆/选项，实时生效持久化 */
+var TUNE_SLIDERS=[
+ {key:'keyScale',title:'按键大小',desc:'十字、A/B、L/R 整体缩放',min:80,max:120,unit:'%'},
+ {key:'keyOpacity',title:'按键透明度',desc:'半透明时透出机身纹理',min:50,max:100,unit:'%'},
+ {key:'screenScale',title:'画面大小',desc:'屏幕框内占比，始终 3:2',min:85,max:100,unit:'%'}];
+var TUNE_TOGGLES=[
+ {key:'showKeyHint',title:'按键大字提示',desc:'按下时画面中央显示键名'},
+ {key:'keyVibrate',title:'按键震动',desc:'按下按键时轻震一下'}];
+var TUNE_OPTS=[
+ {key:'speedGear',title:'快进档位',opts:[['2','2 倍'],['3','3 倍'],['4','4 倍']]},
+ {key:'orientation',title:'方向',opts:ORIENTS}];
+function renderTune(){
+ var box=$('tuneBody');box.innerHTML='';
+ TUNE_TOGGLES.forEach(function(it){
+  var row=document.createElement('div');row.className='tune-row';
+  row.innerHTML='<div><div class="set-title">'+it.title+'</div><p class="set-desc">'+it.desc+'</p></div>'+
+   '<label class="switch"><input type="checkbox"'+(settings[it.key]==='1'?' checked':'')+'><span></span></label>';
+  row.querySelector('input').onchange=function(e){settings[it.key]=e.target.checked?'1':'0';setSetting(it.key,settings[it.key]);applySettings();updateKeyDisplay()};
+  box.appendChild(row);
+ });
+ TUNE_SLIDERS.forEach(function(it){
+  var row=document.createElement('div');row.className='tune-row tune-slider';
+  row.innerHTML='<div class="tune-slider-top"><div><div class="set-title">'+it.title+'</div><p class="set-desc">'+it.desc+'</p></div>'+
+   '<span class="tune-val">'+settings[it.key]+it.unit+'</span></div>'+
+   '<input type="range" min="'+it.min+'" max="'+it.max+'" step="1" value="'+settings[it.key]+'" aria-label="'+it.title+'">';
+  var input=row.querySelector('input'),val=row.querySelector('.tune-val');
+  input.addEventListener('input',function(){
+   settings[it.key]=input.value;val.textContent=input.value+it.unit;setSetting(it.key,input.value);
+   if(it.key==='keyScale'){settings.keySize=+input.value<=92?'small':+input.value>=108?'large':'medium';setSetting('keySize',settings.keySize)}
+   applySettings();
+  });
+  box.appendChild(row);
+ });
+ TUNE_OPTS.forEach(function(it){
+  var row=document.createElement('div');row.className='tune-row tune-opts';
+  row.innerHTML='<div class="set-title">'+it.title+'</div><div class="opt-grid"></div>';
+  renderOpts(row.querySelector('.opt-grid'),it.opts,it.key);
+  /* renderOpts 点击后 applySettings 会重渲染 GBA 设置页，但不重渲染弹窗：手动刷新选中态 */
+  row.querySelectorAll('.opt').forEach(function(b){var old=b.onclick;b.onclick=function(){old();renderTune()}});
+  box.appendChild(row);
+ });
+}
+function openTune(){renderTune();$('tuneBackdrop').classList.remove('hidden')}
+function closeTune(){$('tuneBackdrop').classList.add('hidden')}
+function resetTune(){
+ Object.keys(TUNE_DEFAULTS).forEach(function(k){settings[k]=TUNE_DEFAULTS[k];setSetting(k,TUNE_DEFAULTS[k])});
+ settings.keySize='medium';setSetting('keySize','medium');
+ applySettings();renderTune();updateKeyDisplay();toast('已恢复默认');
+}
+
+
 function init(){
  loadSettings();applySettings();renderPlugins('');renderOb();
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'4.4预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'4.5预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  $('btnSearch').onclick=function(){$('searchBox').classList.toggle('hidden');if(!$('searchBox').classList.contains('hidden'))$('searchInput').focus()};
@@ -423,6 +477,11 @@ function init(){
  $('btnObNext').onclick=function(){if(obStep<4){obStep++;renderOb()}else finishOb()};
  $('btnObPick').onclick=pickFile;
  bindKeys();updateKeyDisplay();
+ $('btnTuneDone').onclick=function(){closeTune();toast('微调已保存')};
+ $('btnTuneClose').onclick=closeTune;
+ $('btnTuneReset').onclick=resetTune;
+ $('tuneBackdrop').addEventListener('pointerdown',function(e){if(e.target===$('tuneBackdrop'))closeTune()});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTune()});
  $('btnGameMenu').addEventListener('pointerdown',function(e){e.preventDefault();$('gameMenu').classList.toggle('hidden')});
  document.querySelectorAll('#gameMenu button').forEach(function(b){b.onclick=function(){
   $('gameMenu').classList.add('hidden');

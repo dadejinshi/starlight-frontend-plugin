@@ -1,9 +1,9 @@
 {
-  "versionCode": 10,
-  "versionName": "4.4",
+  "versionCode": 11,
+  "versionName": "4.5",
   "files": {
-    "index.html": "034e2ffba58c56e6a9b40d53e4021f2e0b094fa47376cc8226d6c2e3d2e9cf2c",
-    "style.css": "27cdb8140b70d8b62c787178f0107398969f9047332d8ad8f3c31d7c3f76563b",
-    "app.js": "538b519a24f4bb5f6f8a9f1cff39d1298fd8d2c52c70232c751729e3aefd05e9"
+    "index.html": "246e779fda69fdae15fe29a383087f46615cd272be5c40a1485d7b0c74590f13",
+    "style.css": "a7dfc69310eda875541f3eb20a743861f414625e59aef18f9a6ceaca0de141fe",
+    "app.js": "77e5e69f6f240a0efc15a3bb37d618889d9c79e35de189435f0450dea1463f3d"
   }
 }
