@@ -1,10 +1,13 @@
 {
-  "versionCode": 20,
-  "versionName": "5.8",
+  "versionCode": 21,
+  "versionName": "5.9",
   "files": {
-    "index.html": "d04aa7f51691ca46dc4d085d269375f5b4023b6c3099a7073f6ce6b81c61333a",
-    "style.css": "12315aeb19ce7c718e6565a406ce4bf92b6d051f99fe8458d4188ffec74df67a",
-    "app.js": "0e2d028219050ae60ccb1a3ed3df2ac23511268f66bdb175e384b355dfb928c2",
+    "index.html": "f2868f74045218fc7779bbf1384cd209a0d4da4eac50d9b44c244474d9359253",
+    "style.css": "9564574464f4f4ac77344ad6b2ff05bea04603152e629268f3880373c5a5c1c1",
+    "app.js": "bd0250d266b342ca4c91118ec646a4783649399a122202931b68f9e3551cff1b",
+    "xy-library.js": "9ed25d8179ffcc935033e619ab88da26bd08f2e439525af6fa96a9116a8c2744",
+    "xy-input.js": "629ee016fdf615f4eac64caf8fbc4c85cf5cf9d3ce7196490b8308c3b2236633",
+    "xy-display.js": "0e09e5c5420585bb907a54abdfb1b439cfd955430317eb9f4a86ebc40d213149",
     "mgba.js": "18a379a8a316c58fff601253673862d3c9015adb5adc318e2b395c7cc7ec6c0c",
     "mgba.wasm": "bed02835f672a48b8be59f4e4cd65594109f2b54f30100539c6fd12c022d4bf9",
     "LICENSE-MPL-2.0.txt": "d5e8ad39be4178a9677059b92c8c6657932b03a876701eb645da4f8430527a8a"

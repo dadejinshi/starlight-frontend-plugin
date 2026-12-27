@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="style.css">
 <title>星夜掌机</title>
 </head>
-<body data-theme="classic-gray" data-keysize="medium">
+<body data-theme="classic-gray" data-keysize="medium" data-orient="portrait">
 
 <!-- 首次引导 -->
 <div id="page-onboarding" class="page">
@@ -122,6 +122,11 @@
       <span class="icon-btn ghost-space"></span>
     </header>
     <div id="gameProfile"></div><div id="gbaSettingsList"></div>
+    <section class="set-card">
+      <div class="set-title">键盘 / 手柄</div>
+      <p class="set-desc">键盘：方向键或 WASD 移动，X/K=A，Z/J=B，Q/E=L/R，Enter=Start，Shift=Select，Esc=菜单/关微调。只在游戏页、菜单和微调关闭时生效。</p>
+      <p class="set-desc">手柄：标准映射，十字键移动，A/Y 键=A，B/X 键=B，肩键与扳机=L/R，Back/Start=Select/Start，左摇杆也能移动。连上会自动提示，断开自动抬起按键。</p>
+    </section>
   </div>
 </div>
 
@@ -134,7 +139,19 @@
     <p class="note center">支持 .gba/.gbc/.gb，也支持装着游戏的 .zip（自动取出里面的游戏，exe 补丁会忽略）；导入插件请去「插件」页</p>
     <input type="file" id="fileInput" accept=".gba,.gbc,.gb,.zip,.7z,application/zip" hidden>
     <div id="fileNameDisplay" class="file-box">还没选文件</div>
-    <button id="btnEnterGame" class="big-btn" disabled>进入游戏页</button><h3>游戏库</h3><div id="gameLibrary"></div>
+    <button id="btnEnterGame" class="big-btn" disabled>进入游戏页</button><h3>游戏库</h3>
+    <div class="lib-toolbar">
+      <div class="lib-search"><input id="libSearch" class="text-input" type="search" placeholder="搜索游戏名或文件名"><button id="btnLibSearchClear" class="mini-btn lib-act">清除</button></div>
+      <div class="opt-grid lib-sorts">
+        <button class="opt" data-lib-sort="recent">最近游玩</button>
+        <button class="opt" data-lib-sort="name">名称</button>
+        <button class="opt" data-lib-sort="added">最近导入</button>
+        <button class="opt" id="btnLibFavPin">收藏置顶</button>
+        <button class="opt" id="btnLibFavOnly">只看收藏</button>
+      </div>
+      <p class="note" id="libCount"></p>
+    </div>
+    <div id="gameLibrary"></div>
   </div>
 </div>
 
@@ -284,6 +301,9 @@
   </div>
 </div>
 <div id="toast" class="hidden"></div>
+<script src="xy-library.js"></script>
+<script src="xy-input.js"></script>
+<script src="xy-display.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
