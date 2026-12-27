@@ -1,9 +1,9 @@
 {
-  "versionCode": 8,
-  "versionName": "4.2",
+  "versionCode": 9,
+  "versionName": "4.3",
   "files": {
-    "index.html": "bd61f6b21c1e63d938046a85e79c9205c1fa8c14e6bf81b3ab0153b0c1479120",
-    "style.css": "1af630fcade9c692408a3efa0ce21245a93aeb7b1a6fafac1533c8bc7675d07d",
-    "app.js": "cf3c45820bf74d111a4e6f0445a206f17872d9e40a8e4f865424de701ab97828"
+    "index.html": "bbb8eff6eb6c3ed1eae9198b2a6e46eea26baf2bb399996dddd02ca6e155fe92",
+    "style.css": "019dd7b95a1a0fb3abc435f0fb69df59522596e8bff8af4261bba8ba869fbc46",
+    "app.js": "facf29e313adc159da9fbc4a3a66f3916647c8927bc29adee8038059e3b99848"
   }
 }

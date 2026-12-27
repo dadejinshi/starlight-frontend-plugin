@@ -4,16 +4,16 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=8,CURRENT_NAME='4.2';
+var CURRENT_CODE=9,CURRENT_NAME='4.3';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
 var UPDATES=[['auto','自动更新'],['wifi','仅 Wi-Fi'],['manual','手动检查']];
 var KEY_LABELS={UP:'上',DOWN:'下',LEFT:'左',RIGHT:'右',A:'A',B:'B',L:'L',R:'R',SELECT:'Select',START:'Start'};
 var CHIN={FAST_FORWARD:'快进',SAVE:'存档',LOAD:'读档',ROTATE:'横竖屏'};
-var settings={theme:'classic-gray',orientation:'portrait',keySize:'medium',updateMode:'auto',repoUrl:DEFAULT_REPO};
-var currentPage='home',selectedFileName=null,pressed=new Set(),chinTimer=null,lastShown='';
-var pages={};['onboarding','home','plugins','settings','subscriptions','pick','game'].forEach(function(n){pages[n]=$('page-'+n)});
+var settings={theme:'classic-gray',orientation:'portrait',keySize:'medium',speedGear:'2',keyOpacity:'100',screenScale:'100',updateMode:'auto',repoUrl:DEFAULT_REPO};
+var currentPage='home',gbaSetFrom='settings',selectedFileName=null,pressed=new Set(),chinTimer=null,lastShown='';
+var pages={};['onboarding','home','plugins','settings','gba-settings','subscriptions','pick','game'].forEach(function(n){pages[n]=$('page-'+n)});
 
 function getSetting(k,d){try{if(hasShell&&Shell.getSetting)return Shell.getSetting(k,d)||d;var v=localStorage.getItem('xy.'+k);return v===null?d:v}catch(e){return d}}
 function setSetting(k,v){try{if(hasShell&&Shell.setSetting)Shell.setSetting(k,String(v));else localStorage.setItem('xy.'+k,String(v))}catch(e){}}
@@ -24,8 +24,9 @@ function applySettings(){
  document.body.dataset.keysize=settings.keySize;
  $('repoInput').value=settings.repoUrl;
  renderOpts($('setTheme'),THEMES,'theme',true);
- renderOpts($('setOrientation'),ORIENTS,'orientation');
- renderOpts($('setKeySize'),KEYSIZES,'keySize');
+ document.body.style.setProperty('--key-opacity',(+settings.keyOpacity||100)/100);
+ document.body.style.setProperty('--screen-scale',(+settings.screenScale||100)/100);
+ if($('gbaSettingsList'))renderGbaSettings();
  renderOpts($('setUpdateMode'),UPDATES,'updateMode');
 }
 function renderOpts(box,opts,key,swatch){
@@ -35,6 +36,30 @@ function renderOpts(box,opts,key,swatch){
   b.innerHTML=(swatch?'<span class="sw" style="background:'+o[2]+'"></span>':'')+o[1];
   b.onclick=function(){settings[key]=o[0];setSetting(key,o[0]);applySettings();if(obStep<4)renderOb()};
   box.appendChild(b);
+ });
+}
+
+/* GBA 插件设置声明项：加一项只改这里，渲染与存取自动跟 */
+var ICONS={
+ key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 11h.01M11 11h.01M15 11h.01M7 15h10"/></svg>',
+ speed:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l6 7-6 7M12 5l6 7-6 7"/></svg>',
+ orient:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>',
+ opacity:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="6"/><circle cx="16" cy="12" r="6"/></svg>',
+ screen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6"/></svg>'};
+var GBA_SETTINGS=[
+ {key:'keySize',icon:'key',title:'按键大小',desc:'十字、A/B、L/R 整体放大或缩小',opts:KEYSIZES},
+ {key:'speedGear',icon:'speed',title:'快进档位',desc:'点下巴条「快进」时的倍速，音乐保持 1 倍不变调',opts:[['2','2 倍'],['3','3 倍'],['4','4 倍']]},
+ {key:'orientation',icon:'orient',title:'方向',desc:'默认竖屏 1989 造型，横屏造型后续插件更新',opts:ORIENTS},
+ {key:'keyOpacity',icon:'opacity',title:'按键透明度',desc:'按键半透明时能透出机身纹理',opts:[['70','70%'],['85','85%'],['100','不透明']]},
+ {key:'screenScale',icon:'screen',title:'画面大小',desc:'画面在屏幕框内的占比，始终保持 3:2',opts:[['92','92%'],['96','96%'],['100','满框']]}
+];
+function renderGbaSettings(){
+ var box=$('gbaSettingsList');box.innerHTML='';
+ GBA_SETTINGS.forEach(function(item){
+  var card=document.createElement('section');card.className='set-card';
+  card.innerHTML='<div class="set-head">'+ICONS[item.icon]+'<div><div class="set-title">'+item.title+'</div><p class="set-desc">'+item.desc+'</p></div></div><div class="opt-grid"></div>';
+  renderOpts(card.querySelector('.opt-grid'),item.opts,item.key);
+  box.appendChild(card);
  });
 }
 function loadSettings(){Object.keys(settings).forEach(function(k){settings[k]=getSetting(k,settings[k])})}
@@ -49,7 +74,7 @@ function switchPage(name){
  if(name==='game')resizeCanvas();else $('gameMenu').classList.add('hidden');
 }
 window.onShellBack=function(target){
- var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings',subscriptions:'subscriptions'};
+ var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings','gba-settings':'gba-settings',subscriptions:'subscriptions'};
  switchPage(map[target]||'home');
 };
 function goBack(fallback){
@@ -60,7 +85,7 @@ function goBack(fallback){
 /* 插件列表：Shell 只读状态，装卸走空壳管理页（接口§13） */
 function pluginData(){
  if(hasShell&&Shell.listPlugins){try{var d=JSON.parse(Shell.listPlugins());if(Array.isArray(d)&&d.length)return d}catch(e){}}
- return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion():'4.2',installed:true,enabled:true,current:true,hasUpdate:false}];
+ return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion():'4.3',installed:true,enabled:true,current:true,hasUpdate:false}];
 }
 function statusBadge(p){
  if(p.hasUpdate)return '<span class="badge up">有更新</span>';
@@ -77,14 +102,14 @@ function renderPlugins(filter){
  var recent=list.filter(function(p){return !filter||(p.name+p.id).toLowerCase().indexOf(filter.toLowerCase())>=0});
  $('recentList').innerHTML=recent.length?recent.map(function(p){return cardHTML(p)}).join(''):'<p class="note">没找到这个插件</p>';
  $('pluginList').innerHTML=list.map(function(p){
-  var acts='<div class="card-actions">'+
+  var acts='<div class="card-actions"><button class="mini-btn" data-act="gba-settings">设置</button>'+
    (p.installed?'<button class="mini-btn" data-act="toggle">'+(p.enabled===false?'启用':'停用')+'</button><button class="mini-btn" data-act="uninstall">卸载</button>'
                :'<button class="mini-btn" data-act="install">安装</button>')+'</div>';
   return cardHTML(p,acts);
  }).join('');
  document.querySelectorAll('#recentList .plugin-card').forEach(function(c){c.onclick=function(){switchPage('pick')}});
  document.querySelectorAll('#pluginList .mini-btn').forEach(function(b){
-  b.onclick=function(ev){ev.stopPropagation();toast('装卸停用请长按应用图标走空壳管理页，这里只看状态')};
+  b.onclick=function(ev){ev.stopPropagation();if(b.dataset.act==='gba-settings'){gbaSetFrom='plugins';switchPage('gba-settings')}else toast('装卸停用请长按应用图标走空壳管理页，这里只看状态')};
  });
 }
 
@@ -237,7 +262,7 @@ function bindKeys(){
  });
  document.querySelectorAll('.chin-btn:not(.chin-menu-btn)').forEach(function(btn){
   btn.addEventListener('pointerdown',function(e){e.preventDefault();clearTimeout(chinTimer);
-   var d=$('keyDisplay');d.textContent=CHIN[btn.dataset.action];d.style.fontSize='40px';d.style.color='#f5c95c';lastShown='chin';
+   var d=$('keyDisplay');d.textContent=btn.dataset.action==='FAST_FORWARD'?'快进 '+settings.speedGear+' 倍':CHIN[btn.dataset.action];d.style.fontSize='40px';d.style.color='#f5c95c';lastShown='chin';
    chinTimer=setTimeout(function(){lastShown='x';updateKeyDisplay()},1200)});
   btn.addEventListener('contextmenu',function(e){e.preventDefault()});
  });
@@ -245,7 +270,7 @@ function bindKeys(){
 
 function init(){
  loadSettings();applySettings();renderPlugins('');renderOb();
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'4.2预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'4.3预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  $('btnSearch').onclick=function(){$('searchBox').classList.toggle('hidden');if(!$('searchBox').classList.contains('hidden'))$('searchInput').focus()};
@@ -253,6 +278,7 @@ function init(){
  $('btnStartPick').onclick=function(){switchPage('pick')};
  $('btnCheckUpdate').onclick=checkPluginUpdate;
  renderSubs();
+ $('btnGbaSetBack').onclick=function(){switchPage(gbaSetFrom)};
  $('btnSubscriptions').onclick=function(){renderSubs();switchPage('subscriptions')};
  $('btnSubBack').onclick=function(){goBack('settings')};
  $('btnSubAdd').onclick=function(){$('subAddBox').classList.toggle('hidden');if(!$('subAddBox').classList.contains('hidden'))$('subUrlInput').focus()};
@@ -276,7 +302,7 @@ function init(){
  document.querySelectorAll('#gameMenu button').forEach(function(b){b.onclick=function(){
   $('gameMenu').classList.add('hidden');
   if(b.dataset.menu==='back')goBack('pick');
-  else if(b.dataset.menu==='settings')switchPage('settings');
+  else if(b.dataset.menu==='settings'){gbaSetFrom='game';switchPage('gba-settings')}
   else goBack('home');
  }});
 
