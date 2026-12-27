@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=19,CURRENT_NAME='5.7';
+var CURRENT_CODE=20,CURRENT_NAME='5.8';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
@@ -15,29 +15,32 @@ var TUNE_DEFAULTS={keyScale:'100',keyOpacity:'100',screenScale:'100',speedGear:'
 var settings={theme:'classic-gray',orientation:'portrait',keySize:'medium',speedGear:'2',keyOpacity:'100',screenScale:'100',keyScale:'100',showKeyHint:'1',keyVibrate:'0',updateMode:'auto',repoUrl:DEFAULT_REPO};
 var currentPage='home',gbaSetFrom='settings',selectedFileName=null,selectedFile=null,pressed=new Set(),chinTimer=null,lastShown='';
 var emu=null,emuStarting=false,ffOn=false,gameRunning=false;
-var pages={};['onboarding','home','plugins','settings','gba-settings','pick','game','cheats'].forEach(function(n){pages[n]=$('page-'+n)});
+var pages={};['onboarding','home','plugins','settings','gba-settings','pick','game','cheats','memory'].forEach(function(n){pages[n]=$('page-'+n)});
 
 function getSetting(k,d){try{if(hasShell&&Shell.getSetting)return Shell.getSetting(k,d)||d;var v=localStorage.getItem('xy.'+k);return v===null?d:v}catch(e){return d}}
 function setSetting(k,v){try{if(hasShell&&Shell.setSetting)Shell.setSetting(k,String(v));else localStorage.setItem('xy.'+k,String(v))}catch(e){}}
 function toast(msg){var t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.add('hidden')},2200)}
 
-function applySettings(){
+/*APPLY-BEGIN*/
+function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏差异 > 插件层 */
  document.body.dataset.theme=settings.theme;
- document.body.dataset.keysize=settings.keySize;
+ var ks=+effectiveSetting('keyScale')||100;
+ document.body.dataset.keysize=ks<=92?'small':ks>=108?'large':'medium';
  $('repoInput').value=settings.repoUrl;
  renderOpts($('setTheme'),THEMES,'theme',true);
  document.body.style.setProperty('--key-opacity',(+effectiveSetting('keyOpacity')||100)/100);
  document.body.style.setProperty('--screen-scale',(+effectiveSetting('screenScale')||100)/100);
- document.body.style.setProperty('--ks',(+effectiveSetting('keyScale')||100)/100);
+ document.body.style.setProperty('--ks',ks/100);
  if($('gbaSettingsList'))renderGbaSettings();
  renderOpts($('setUpdateMode'),UPDATES,'updateMode');
 }
+/*APPLY-END*/
 function renderOpts(box,opts,key,swatch){
  box.innerHTML='';
  opts.forEach(function(o){
   var b=document.createElement('button');b.className='opt'+(settings[key]===o[0]?' on':'');
   b.innerHTML=(swatch?'<span class="sw" style="background:'+o[2]+'"></span>':'')+o[1];
-  b.onclick=function(){settings[key]=o[0];setSetting(key,o[0]);if(key==='keySize'){settings.keyScale=o[0]==='small'?'88':o[0]==='large'?'112':'100';setSetting('keyScale',settings.keyScale)}applySettings();if(obStep<4)renderOb()};
+  b.onclick=function(){settings[key]=o[0];setSetting(key,o[0]);if(key==='keySize'){settings.keyScale=o[0]==='small'?'88':o[0]==='large'?'112':'100';setSetting('keyScale',settings.keyScale)}applySettings();renderGameProfile();if(obStep<4)renderOb()};
   box.appendChild(b);
  });
 }
@@ -66,16 +69,50 @@ function renderGbaSettings(){
  });
 }
 function loadSettings(){Object.keys(settings).forEach(function(k){settings[k]=getSetting(k,settings[k])})}
-/* 设置三层覆盖、只存差异：全局(shell.*) → 插件(settings) → 逐游戏(game.<名>.<key>)，下层没设用上层 */
-function gameOverrideKey(k){return 'game.'+(selectedFileName||'').replace(/\.[^.]+$/,'')+'.'+k}
+/*PERGAME-BEGIN*/
+/* 逐游戏配置、只存差异：插件(settings) → 逐游戏(game.<名>.<key>)，空串=跟随插件；
+   未选游戏一律拦截，绝不写 game..key 空名键；非逐游戏项不许写差异层 */
+var PER_GAME_ITEMS=[
+ {key:'speedGear',title:'快进档位',desc:'点下巴条「快进」时的倍速',def:'2',opts:[['2','2 倍'],['3','3 倍'],['4','4 倍']]},
+ {key:'keyScale',title:'按键大小',desc:'十字、A/B、L/R 整体缩放',def:'100',min:80,max:120,unit:'%'},
+ {key:'keyOpacity',title:'按键透明度',desc:'半透明时透出机身纹理',def:'100',min:50,max:100,unit:'%'},
+ {key:'screenScale',title:'画面大小',desc:'屏幕框内占比，始终 3:2',def:'100',min:85,max:100,unit:'%'}];
+function perGameItem(k){for(var i=0;i<PER_GAME_ITEMS.length;i++)if(PER_GAME_ITEMS[i].key===k)return PER_GAME_ITEMS[i];return null}
+function sanitizeSetting(k,v){ /* 旧存量/手改的非法值：选项外回退、数值钳制，防界面被撑爆 */
+ var it=perGameItem(k);if(!it||v==null||v==='')return v;
+ if(it.opts)return it.opts.some(function(o){return o[0]===String(v)})?String(v):null;
+ var n=+v;if(!isFinite(n))return null;
+ return String(Math.max(it.min,Math.min(it.max,Math.round(n))));
+}
+function gameOverrideKey(k){return selectedFileName?'game.'+selectedFileName.replace(/\.[^.]+$/,'')+'.'+k:null}
+function gameOverrideValue(k){ /* 本游戏差异，''=跟随插件；未选游戏/非法差异都按跟随 */
+ if(!selectedFileName||!perGameItem(k))return '';
+ var v=sanitizeSetting(k,getSetting(gameOverrideKey(k),''));
+ return v==null?'':v;
+}
 function effectiveSetting(k){
- if(selectedFileName){var v=getSetting(gameOverrideKey(k),'');if(v!=='')return v}
- return settings[k];
+ if(!perGameItem(k))return settings[k];
+ var v=gameOverrideValue(k);
+ if(v!=='')return v;
+ var p=sanitizeSetting(k,settings[k]);
+ return p==null||p==='' ?perGameItem(k).def:p;
 }
-function setGameOverride(k,v){ /* v='' 清除差异、回落插件层 */
- if(!selectedFileName)return;
- setSetting(gameOverrideKey(k),v==null?'':String(v));
+function settingSource(k){return gameOverrideValue(k)!==''?'game':'plugin'}
+function setGameOverride(k,v){ /* v=''或null=恢复跟随；返回是否真写入 */
+ if(!selectedFileName||!perGameItem(k))return false;
+ var s=(v==null||v==='')?'':sanitizeSetting(k,v);
+ if(s==null)return false;
+ setSetting(gameOverrideKey(k),s);
+ return true;
 }
+function gameOverrideCount(){return PER_GAME_ITEMS.filter(function(it){return gameOverrideValue(it.key)!==''}).length}
+function clearGameOverrides(){ /* 清当前游戏全部差异，返回清掉项数；未选游戏拦截 */
+ if(!selectedFileName)return 0;
+ var n=0;
+ PER_GAME_ITEMS.forEach(function(it){if(gameOverrideValue(it.key)!==''){setSetting(gameOverrideKey(it.key),'');n++}});
+ return n;
+}
+/*PERGAME-END*/
 /* P0 条目模型：只存元数据不存ROM字节，id稳定挂档案/金手指 */
 function loadEntries(){try{var d=JSON.parse(getSetting('game.entries',''));if(Array.isArray(d))return d}catch(e){}return[]}
 function saveEntries(l){setSetting('game.entries',JSON.stringify(l))}
@@ -92,11 +129,62 @@ function renderLibrary(){
 }
 function renderGameProfile(){
  var box=$('gameProfile');if(!box)return;
- if(!selectedFileName){box.innerHTML='<section class="set-card"><div class="set-title">逐游戏档案</div><p class="set-desc">先选游戏，再给它单独设快进/按键，只存差异。</p></section>';return}
- var gear=getSetting(gameOverrideKey('speedGear'),'');
- box.innerHTML='<section class="set-card"><div class="set-title">逐游戏档案 · '+esc(selectedFileName)+'</div><p class="set-desc">快进档位覆盖（当前 '+(gear?gear+' 倍':'跟随插件 '+settings.speedGear+' 倍')+'）；存档类型/RTC 当前内核不支持改，不假装。</p><div class="opt-grid" id="profileGear"></div></section>';
- var g=$('profileGear');
- [['','跟随插件'],['2','2 倍'],['3','3 倍'],['4','4 倍']].forEach(function(o){var b=document.createElement('button');b.className='opt'+(gear===o[0]?' on':'');b.textContent=o[1];b.onclick=function(){setGameOverride('speedGear',o[0]);renderGameProfile();toast('逐游戏档案已保存')};g.appendChild(b)});
+ if(!selectedFileName){
+  box.innerHTML='<section class="set-card"><div class="set-title">逐游戏档案</div>'+
+   '<p class="set-desc">先选游戏，再给它单独设快进、按键大小、按键透明度、画面大小，只存差异。未选游戏时不能改，也不会写入任何逐游戏设置。</p>'+
+   '<button class="ghost-btn wide" disabled>清除本游戏全部差异</button></section>';
+  return;
+ }
+ var n=gameOverrideCount();
+ var html='<section class="set-card"><div class="set-title">逐游戏档案 · '+esc(selectedFileName)+'</div>'+
+  '<p class="set-desc">只改这个游戏、只存差异；没改的跟随下面的插件设置，插件层改动不影响本游戏已改的项。存档类型/RTC 当前内核不支持改，不假装。</p>'+
+  '<button class="ghost-btn wide" id="btnClearGameOverrides"'+(n?'':' disabled')+'>清除本游戏全部差异（已改 '+n+' 项）</button>';
+ PER_GAME_ITEMS.forEach(function(it){
+  var src=settingSource(it.key),eff=effectiveSetting(it.key);
+  var plug=sanitizeSetting(it.key,settings[it.key]);if(plug==null||plug==='')plug=it.def;
+  html+='<div class="pg-item" data-pg="'+it.key+'"><div class="pg-head"><div><div class="set-title">'+it.title+'</div>'+
+   '<p class="set-desc">'+it.desc+'</p></div>'+
+   '<span class="pg-src '+src+'" data-pg-src>'+(src==='game'?'本游戏已改':'跟随插件')+'</span></div>';
+  if(it.opts){
+   html+='<div class="opt-grid">'+it.opts.map(function(o){
+    return '<button class="opt'+(eff===o[0]?' on':'')+'" data-pg-opt="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div>'+
+    '<p class="set-desc">插件档位 '+plug+' 倍</p>';
+  }else{
+   html+='<div class="tune-slider-top"><span class="set-desc">当前 <b data-pg-val>'+eff+it.unit+'</b> · 插件 '+plug+it.unit+'</span></div>'+
+    '<input type="range" min="'+it.min+'" max="'+it.max+'" step="1" value="'+eff+'" aria-label="'+it.title+'（逐游戏）">';
+  }
+  html+='<button class="mini-btn pg-follow" data-pg-follow'+(src==='game'?'':' disabled')+'>恢复跟随插件</button></div>';
+ });
+ box.innerHTML=html+'</section>';
+ var clear=$('btnClearGameOverrides');
+ if(clear)clear.onclick=function(){
+  var c=gameOverrideCount();if(!c)return;
+  if(!confirm('清除「'+selectedFileName+'」的全部逐游戏差异（'+c+' 项）？清除后全部跟随插件设置。'))return;
+  clearGameOverrides();applySettings();renderGameProfile();toast('已清除本游戏全部差异，全部跟随插件');
+ };
+ box.querySelectorAll('.pg-item').forEach(function(row){
+  var key=row.dataset.pg;
+  row.querySelectorAll('[data-pg-opt]').forEach(function(b){b.onclick=function(){
+   if(setGameOverride(key,b.dataset.pgOpt)){applySettings();renderGameProfile();toast('逐游戏档案已保存')}
+   else toast('先选游戏，再改逐游戏设置');
+  }});
+  var slider=row.querySelector('input[type=range]');
+  if(slider)slider.addEventListener('input',function(){
+   if(!setGameOverride(key,slider.value)){toast('先选游戏，再改逐游戏设置');return}
+   applySettings();
+   /* 拖动中不重渲染整卡（滑杆会被换掉），只就地更新值/来源标/恢复钮/清除计数 */
+   var it=perGameItem(key);
+   row.querySelector('[data-pg-val]').textContent=slider.value+it.unit;
+   var tag=row.querySelector('[data-pg-src]');tag.textContent='本游戏已改';tag.className='pg-src game';
+   row.querySelector('[data-pg-follow]').disabled=false;
+   var c=$('btnClearGameOverrides');
+   if(c){c.disabled=false;c.textContent='清除本游戏全部差异（已改 '+gameOverrideCount()+' 项）'}
+  });
+  row.querySelector('[data-pg-follow]').onclick=function(){
+   if(setGameOverride(key,'')){applySettings();renderGameProfile();toast('已恢复跟随插件')}
+   else toast('先选游戏，再改逐游戏设置');
+  };
+ });
 }
 
 
@@ -108,10 +196,11 @@ function switchPage(name){
  nav.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.nav===name)});
  if(hasShell&&Shell.setPage)try{Shell.setPage(name==='home'?'start':name)}catch(e){}
  if(name==='game')resizeCanvas();else $('gameMenu').classList.add('hidden');
+ if(name==='gba-settings')renderGameProfile();
  if(name==='home'||name==='pick')schedulePreload();
 }
 window.onShellBack=function(target){
- var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings','gba-settings':'gba-settings',cheats:'cheats'};
+ var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings','gba-settings':'gba-settings',cheats:'cheats',memory:'memory'};
  switchPage(map[target]||'home');
 };
 function goBack(fallback){
@@ -122,7 +211,7 @@ function goBack(fallback){
 /* 插件列表：Shell 只读状态，装卸走空壳管理页（接口§13） */
 function pluginData(){
  if(hasShell&&Shell.listPlugins){try{var d=JSON.parse(Shell.listPlugins());if(Array.isArray(d)&&d.length)return d}catch(e){}}
- return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion()  :'5.7',installed:true,enabled:true,current:true,hasUpdate:false}];
+ return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion()  :'5.8',installed:true,enabled:true,current:true,hasUpdate:false}];
 }
 function statusBadge(p){
  if(p.hasUpdate)return '<span class="badge up">有更新</span>';
@@ -377,8 +466,8 @@ function pickFile(){if(hasShell&&Shell.pickFile)Shell.pickFile();else $('fileInp
 function handlePicked(name,file){
  if(name&&PLUGIN_EXT.test(name)&&!/\.zip$/i.test(name)){toast('这是插件文件，请去「插件」页导入');return}
  if(name&&!GAME_EXT.test(name)){toast('这里只收游戏文件（.gba/.gbc/.gb/.zip/.7z）');return}
- if(name){selectedFileName=name;selectedFile=file||null;$('fileNameDisplay').textContent=name;$('btnEnterGame').disabled=false;$('obFileName').textContent=name;upsertEntry(name,file?file.size:0);renderGameProfile();schedulePreload()}
- else{selectedFileName=null;selectedFile=null;$('fileNameDisplay').textContent='还没选文件';$('btnEnterGame').disabled=true}
+ if(name){selectedFileName=name;selectedFile=file||null;$('fileNameDisplay').textContent=name;$('btnEnterGame').disabled=false;$('obFileName').textContent=name;upsertEntry(name,file?file.size:0);applySettings();renderGameProfile();schedulePreload()}
+ else{selectedFileName=null;selectedFile=null;$('fileNameDisplay').textContent='还没选文件';$('btnEnterGame').disabled=true;applySettings();renderGameProfile()}
 }
 window.onFilePicked=handlePicked;
 window.onPluginUpdated=function(v){var t=$('updateTip');t.classList.remove('hidden');t.textContent='插件已更新到 '+v};
@@ -836,7 +925,7 @@ var emuPaused=false;
 function pauseEmu(){if(emu&&gameRunning&&!emuPaused){try{emu.pauseGame();emuPaused=true}catch(e){}}}
 function resumeEmu(){if(emu&&gameRunning&&emuPaused){try{emu.resumeGame();emuPaused=false}catch(e){}}}
 function clearPressed(){pressed.forEach(function(k){emuKey(k,false)});pressed.clear();document.querySelectorAll('[data-key].on').forEach(function(el){el.classList.remove('on')})}
-function openGameMenu(){renderSlotMenu();pauseEmu();clearPressed();pressed.clear();document.querySelectorAll('[data-key].on').forEach(function(el){el.classList.remove('on')});$('gameMenu').classList.remove('hidden')}
+function openGameMenu(){renderSlotMenu();var pg=$('menuPerGame');if(pg)pg.textContent='逐游戏设置'+(selectedFileName?'（已改 '+gameOverrideCount()+' 项）':'（先选游戏）');pauseEmu();clearPressed();pressed.clear();document.querySelectorAll('[data-key].on').forEach(function(el){el.classList.remove('on')});$('gameMenu').classList.remove('hidden')}
 function closeGameMenu(resume){$('gameMenu').classList.add('hidden');if(resume)resumeEmu()}
 
 /* 金手指第一版（不改内核）：按游戏存 JSON → 生成 .cheats 喂 mGBA（MPL-2.0） */
@@ -892,9 +981,231 @@ function applyCheats(){
  }catch(e){tip.textContent='应用失败：'+(e&&e.message?e.message:e)}
 }
 
+/*MEMORY-BEGIN*/
+/* 读改内存/冻结骨架（docs/fullchain/19 §3.3 二期）：现 mgba.js/wasm 实查无任何内存读写导出
+   （只有 autoLoadCheats/uploadCheats 等），故先做特性探测：旧内核明说不支持、不白屏、不假装能改；
+   将来内核补 xy_mem_read(addr,size)/xy_mem_write(addr,size,value)（0 成功、负数错误）后自动可用，
+   也兼容 read8/16/32+write8/16/32 与 memRead/memWrite 两种形状。护栏在插件侧先于内核调用。 */
+var MEM_REGIONS=[
+ [0x00000000,0x00003FFF,'BIOS','ro'],
+ [0x02000000,0x0203FFFF,'EWRAM 主内存','rw'],
+ [0x03000000,0x03007FFF,'IWRAM 片上内存','rw'],
+ [0x04000000,0x040003FF,'MMIO 硬件寄存器','mmio'],
+ [0x05000000,0x050003FF,'调色板','rw'],
+ [0x06000000,0x06017FFF,'VRAM','rw'],
+ [0x07000000,0x070003FF,'OAM','rw'],
+ [0x08000000,0x0DFFFFFF,'ROM','ro'],
+ [0x0E000000,0x0E00FFFF,'SRAM','rw']];
+var memSize=2,memFreezeList=[],memFreezeTimer=null,memBackupDone=false;
+function memProbe(mod){
+ mod=mod===undefined?emu:mod;
+ if(!mod)return {supported:false,kind:null,code:'no-kernel',missing:['xy_mem_read','xy_mem_write']};
+ if(typeof mod.xy_mem_read==='function'&&typeof mod.xy_mem_write==='function')
+  return {supported:true,kind:'xy',code:'ok',missing:[]};
+ if([8,16,32].every(function(b){return typeof mod['read'+b]==='function'&&typeof mod['write'+b]==='function'}))
+  return {supported:true,kind:'sized',code:'ok',missing:[]};
+ if(typeof mod.memRead==='function'&&typeof mod.memWrite==='function')
+  return {supported:true,kind:'alias',code:'ok',missing:[]};
+ return {supported:false,kind:null,code:'unsupported',missing:['xy_mem_read','xy_mem_write']};
+}
+function memRegion(addr){
+ for(var i=0;i<MEM_REGIONS.length;i++){var r=MEM_REGIONS[i];
+  if(addr>=r[0]&&addr<=r[1])return {start:r[0],end:r[1],label:r[2],access:r[3]}}
+ return null;
+}
+function memHex(v,size){var s=(v>>>0).toString(16).toUpperCase();while(s.length<size*2)s='0'+s;return '0x'+s}
+function parseMemHex(str){
+ if(typeof str!=='string')return null;
+ var s=str.trim().replace(/^0[xX]/,'');
+ if(!/^[0-9A-Fa-f]{1,8}$/.test(s))return null;
+ return parseInt(s,16)>>>0;
+}
+/* op:'read'|'write'；返回 {ok,code,msg,region,needsConfirm}，写 ROM/BIOS 在此拒、MMIO 标二次确认 */
+function memCheck(addr,size,op){
+ if([1,2,4].indexOf(size)<0)return {ok:false,code:'bad-size',msg:'位宽只能选 8/16/32 位'};
+ if(typeof addr!=='number'||!isFinite(addr)||Math.floor(addr)!==addr||addr<0||addr>0xFFFFFFFF)
+  return {ok:false,code:'bad-addr',msg:'地址不对，要 0x00000000–0xFFFFFFFF 的十六进制'};
+ if(size>1&&addr%size!==0)return {ok:false,code:'unaligned',msg:'地址没对齐：'+(size*8)+' 位读写地址要能被 '+size+' 整除'};
+ var region=memRegion(addr);
+ if(!region)return {ok:false,code:'bad-addr',msg:'地址 '+memHex(addr,4)+' 不在 GBA 已知内存域（只认规范地址，不认镜像）'};
+ if(addr+size-1>region.end)return {ok:false,code:'bad-addr',msg:'读写跨出 '+region.label+' 边界，已停下',region:region};
+ if(op==='write'&&region.access==='ro')
+  return {ok:false,code:'readonly',msg:region.label+' 域只读，拒写（地址 '+memHex(addr,4)+'）',region:region};
+ if(op==='write'&&region.access==='mmio')
+  return {ok:true,code:'mmio-confirm',needsConfirm:true,msg:'这是 MMIO 硬件寄存器，写错可能死机/花屏',region:region};
+ return {ok:true,code:'ok',msg:'',region:region};
+}
+function memValueCheck(size,value){
+ var max=size===1?0xFF:size===2?0xFFFF:0xFFFFFFFF;
+ if(typeof value!=='number'||!isFinite(value)||Math.floor(value)!==value||value<0||value>max)
+  return {ok:false,code:'bad-value',msg:'值超出 '+(size*8)+' 位范围（0–'+memHex(max,size)+'）'};
+ return {ok:true,code:'ok',msg:''};
+}
+function memRawRead(probe,addr,size){
+ if(probe.kind==='xy')return emu.xy_mem_read(addr,size);
+ if(probe.kind==='sized')return emu['read'+(size*8)](addr);
+ return emu.memRead(addr,size);
+}
+function memRawWrite(probe,addr,size,value){
+ var r;
+ if(probe.kind==='xy')r=emu.xy_mem_write(addr,size,value);
+ else if(probe.kind==='sized')r=emu['write'+(size*8)](addr,value);
+ else r=emu.memWrite(addr,size,value);
+ if(probe.kind==='xy')return r===0;
+ return r!==false&&!(typeof r==='number'&&r<0);
+}
+function memGate(op){
+ var probe=memProbe();
+ if(!probe.supported)return {ok:false,code:probe.code,probe:probe,
+  msg:probe.code==='no-kernel'?'内核还没启动，进游戏后再读改内存':'当前内核不支持读改内存（缺 xy_mem_read/xy_mem_write），金手指文件功能不受影响'};
+ if(!gameRunning)return {ok:false,code:'not-running',probe:probe,msg:'游戏还没运行，先选游戏进游戏再读改内存'};
+ return {ok:true,code:'ok',probe:probe};
+}
+function memRead(addr,size){
+ var gate=memGate('read');if(!gate.ok)return gate;
+ var chk=memCheck(addr,size,'read');if(!chk.ok)return chk;
+ try{
+  var mask=size===1?0xFF:size===2?0xFFFF:0xFFFFFFFF;
+  return {ok:true,code:'ok',value:(memRawRead(gate.probe,addr,size)>>>0)&mask,region:chk.region};
+ }catch(e){return {ok:false,code:'kernel-error',msg:'内核读取失败：'+(e&&e.message?e.message:e)}}
+}
+function memEnsureBackup(){ /* 首次写/冻结前备槽 9，同会话只备一次；备不成不写 */
+ if(memBackupDone)return true;
+ try{if(emu&&typeof emu.saveStateSlot==='function'&&emu.saveStateSlot(9)){memBackupDone=true;return true}}catch(e){}
+ return false;
+}
+function memWrite(addr,size,value,opts){
+ opts=opts||{};
+ var gate=memGate('write');if(!gate.ok)return gate;
+ var chk=memCheck(addr,size,'write');if(!chk.ok)return chk;
+ var vc=memValueCheck(size,value);if(!vc.ok)return vc;
+ if(chk.needsConfirm&&!opts.confirmed)
+  return {ok:false,code:'needs-confirm',needsConfirm:true,region:chk.region,
+   msg:chk.msg+'。确认要把 '+memHex(value,size)+' 写到 '+memHex(addr,4)+' 吗？'};
+ if(!memEnsureBackup())return {ok:false,code:'backup-failed',msg:'写入前备槽 9 失败，已取消写入；先手动存档再试'};
+ try{
+  if(!memRawWrite(gate.probe,addr,size,value))
+   return {ok:false,code:'kernel-error',msg:'内核拒绝写入 '+memHex(addr,4)};
+  return {ok:true,code:'ok',region:chk.region,msg:'已写入 '+memHex(addr,4)+' = '+memHex(value,size)+'（'+chk.region.label+'）'};
+ }catch(e){return {ok:false,code:'kernel-error',msg:'内核写入失败：'+(e&&e.message?e.message:e)}}
+}
+function freezeAdd(addr,size,value,opts){
+ opts=opts||{};
+ var gate=memGate('write');if(!gate.ok)return gate;
+ var chk=memCheck(addr,size,'write');if(!chk.ok)return chk;
+ var vc=memValueCheck(size,value);if(!vc.ok)return vc;
+ if(chk.needsConfirm&&!opts.confirmed)
+  return {ok:false,code:'needs-confirm',needsConfirm:true,region:chk.region,
+   msg:chk.msg+'。确认要冻结 '+memHex(addr,4)+' = '+memHex(value,size)+' 吗？'};
+ var found=null;
+ memFreezeList.forEach(function(f){if(f.addr===addr&&f.size===size)found=f});
+ if(!found&&memFreezeList.length>=64)return {ok:false,code:'freeze-full',msg:'冻结表满了（64 条），先删几条'};
+ if(!memEnsureBackup())return {ok:false,code:'backup-failed',msg:'冻结前备槽 9 失败，已取消；先手动存档再试'};
+ if(found){found.value=value;found.enabled=true}
+ else{found={addr:addr,size:size,value:value,enabled:true};memFreezeList.push(found)}
+ memFreezeSyncTimer();
+ return {ok:true,code:'ok',entry:found,msg:'已冻结 '+memHex(addr,4)+' = '+memHex(value,size)+'（'+chk.region.label+'）'};
+}
+function freezeRemove(index){
+ if(index<0||index>=memFreezeList.length)return false;
+ memFreezeList.splice(index,1);memFreezeSyncTimer();return true;
+}
+function freezeClear(){memFreezeList=[];memFreezeSyncTimer()}
+function memResetSession(){freezeClear();memBackupDone=false}
+function freezeTick(){ /* 暂停/未运行/旧内核不覆写；条目入表时已过护栏与二次确认，这里只复核域 */
+ if(!gameRunning||emuPaused||!memFreezeList.length)return {ok:true,written:0,failed:0};
+ var probe=memProbe();if(!probe.supported)return {ok:false,written:0,failed:0};
+ var written=0,failed=0;
+ memFreezeList.forEach(function(f){
+  if(!f.enabled)return;
+  if(!memCheck(f.addr,f.size,'write').ok){failed++;return}
+  try{if(memRawWrite(probe,f.addr,f.size,f.value))written++;else failed++}catch(e){failed++}
+ });
+ return {ok:failed===0,written:written,failed:failed};
+}
+function memFreezeSyncTimer(){
+ var active=memFreezeList.some(function(f){return f.enabled});
+ if(active&&memFreezeTimer===null&&typeof setInterval==='function')
+  memFreezeTimer=setInterval(freezeTick,50);
+ if(!active&&memFreezeTimer!==null){clearInterval(memFreezeTimer);memFreezeTimer=null}
+}
+function renderMemorySupport(){
+ var probe=memProbe(),tip=$('memSupportTip');
+ if(tip)tip.textContent=probe.supported
+  ?'当前内核支持读改内存（'+probe.kind+' 接口）。写前先存档，改错可能死机。'
+  :(probe.code==='no-kernel'
+    ?'内核还没启动：进游戏后再打开这里探测。当前页只是骨架，不会假装能改。'
+    :'当前内核不支持读改内存（缺 xy_mem_read / xy_mem_write 导出）。金手指文件功能不受影响；等内核补上接口，这里自动可用。');
+ ['btnMemRead','btnMemWrite','btnMemFreezeAdd'].forEach(function(id){
+  var b=$(id);if(b)b.disabled=!probe.supported});
+ return probe;
+}
+function renderFreezeList(){
+ var box=$('memFreezeList');if(!box)return;
+ box.innerHTML=memFreezeList.length?memFreezeList.map(function(f,i){
+  var region=memRegion(f.addr);
+  return '<div class="cheat-card"><div class="cheat-main"><b>'+memHex(f.addr,4)+' = '+memHex(f.value,f.size)+'</b>'+
+   '<p>'+(f.size*8)+' 位 · '+esc(region?region.label:'未知域')+'</p></div>'+
+   '<label class="switch"><input type="checkbox" data-freeze-toggle="'+i+'"'+(f.enabled?' checked':'')+'><span></span></label>'+
+   '<button class="mini-btn" data-freeze-del="'+i+'">删除</button></div>';
+ }).join(''):'<p class="note">冻结表是空的。读到目标地址后，把值填好点「加入冻结表」。</p>';
+ box.querySelectorAll('[data-freeze-toggle]').forEach(function(t){
+  t.onchange=function(){memFreezeList[+t.dataset.freezeToggle].enabled=t.checked;memFreezeSyncTimer()};
+ });
+ box.querySelectorAll('[data-freeze-del]').forEach(function(b){
+  b.onclick=function(){freezeRemove(+b.dataset.freezeDel);renderFreezeList();toast('已删除冻结条目')};
+ });
+}
+function renderMemory(){
+ $('memoryGameName').textContent=selectedFileName?('当前游戏：'+selectedFileName):'还没选游戏，先选游戏再读改内存';
+ renderMemorySupport();renderFreezeList();
+ var box=$('memSizeOpts');box.innerHTML='';
+ [[1,'8 位'],[2,'16 位'],[4,'32 位']].forEach(function(o){
+  var b=document.createElement('button');b.className='opt'+(memSize===o[0]?' on':'');b.textContent=o[1];
+  b.onclick=function(){memSize=o[0];renderMemory()};box.appendChild(b);
+ });
+}
+function memFormAddr(){
+ var addr=parseMemHex($('memAddr').value);
+ if(addr===null)$('memTip').textContent='地址格式不对：填十六进制，如 0x02000000。';
+ return addr;
+}
+function memFormValue(){
+ var v=parseMemHex($('memValue').value);
+ if(v===null)$('memTip').textContent='值格式不对：填十六进制，如 423F。';
+ return v;
+}
+function memDoRead(){
+ var addr=memFormAddr();if(addr===null)return;
+ var r=memRead(addr,memSize);
+ $('memReadResult').textContent=r.ok
+  ?(memHex(addr,4)+'（'+r.region.label+'，'+(memSize*8)+' 位）= '+memHex(r.value,memSize)+'（十进制 '+r.value+'）')
+  :r.msg;
+ if(r.ok)$('memValue').value=memHex(r.value,memSize).slice(2);
+}
+function memDoWrite(){
+ var addr=memFormAddr();if(addr===null)return;
+ var value=memFormValue();if(value===null)return;
+ var r=memWrite(addr,memSize,value);
+ if(r.needsConfirm&&confirm(r.msg))r=memWrite(addr,memSize,value,{confirmed:true});
+ else if(r.needsConfirm)r={ok:false,msg:'已取消，没写 MMIO。'};
+ $('memTip').textContent=r.msg||'';
+ if(r.ok)memDoRead();
+}
+function memDoFreezeAdd(){
+ var addr=memFormAddr();if(addr===null)return;
+ var value=memFormValue();if(value===null)return;
+ var r=freezeAdd(addr,memSize,value);
+ if(r.needsConfirm&&confirm(r.msg))r=freezeAdd(addr,memSize,value,{confirmed:true});
+ else if(r.needsConfirm)r={ok:false,msg:'已取消，没冻结 MMIO。'};
+ $('memTip').textContent=r.msg||'';
+ renderFreezeList();
+}
+/*MEMORY-END*/
+
 function init(){
  loadSettings();applySettings();renderPlugins('');renderOb();
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion() :'5.7预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion() :'5.8预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  $('btnSearch').onclick=function(){$('searchBox').classList.toggle('hidden');if(!$('searchBox').classList.contains('hidden'))$('searchInput').focus()};
@@ -914,7 +1225,7 @@ function init(){
  document.querySelector('.back-btn').onclick=function(){goBack('home')};
  $('btnPickFile').onclick=pickFile;
  $('fileInput').addEventListener('change',function(e){if(e.target.files.length)handlePicked(e.target.files[0].name,e.target.files[0])});
- $('btnEnterGame').onclick=function(){if(!selectedFileName)return;$('gameNameDisplay').textContent=selectedFileName;$('gameNameSmall').textContent=selectedFileName;switchPage('game');fitCanvas();startGame()};
+ $('btnEnterGame').onclick=function(){if(!selectedFileName)return;$('gameNameDisplay').textContent=selectedFileName;$('gameNameSmall').textContent=selectedFileName;applySettings();switchPage('game');fitCanvas();startGame()};
  $('btnRetryGame').onclick=function(){if(this.dataset.mode==='pick')switchPage('pick');else startGame()};
  $('btnSaveRepo').onclick=function(){
   var v=$('repoInput').value.trim();
@@ -944,9 +1255,13 @@ function init(){
   }
   else if(m==='cheats'){closeGameMenu(false);renderCheats();switchPage('cheats')}
   else if(m==='tune'){closeGameMenu(false);openTune()}
+  else if(m==='pergame'){
+   if(!selectedFileName){toast('先选游戏，再改逐游戏设置');return}
+   closeGameMenu(false);gbaSetFrom='game';switchPage('gba-settings');
+  }
   else if(m==='settings'){closeGameMenu(false);gbaSetFrom='game';switchPage('gba-settings')}
-  else if(m==='back'){closeGameMenu(false);resumeEmu();goBack('pick')}
-  else{closeGameMenu(false);resumeEmu();goBack('home')}
+  else if(m==='back'){closeGameMenu(false);memResetSession();resumeEmu();goBack('pick')}
+  else{closeGameMenu(false);memResetSession();resumeEmu();goBack('home')}
  }});
  $('btnCheatsBack').onclick=function(){switchPage('game');resumeEmu()};
  $('btnCheatAdd').onclick=function(){
@@ -962,6 +1277,12 @@ function init(){
   $('cheatTip').textContent='已添加（默认关闭），打开开关后点「应用到内核」。';
  };
  $('btnCheatApply').onclick=applyCheats;
+ $('btnGotoMemory').onclick=function(){renderMemory();switchPage('memory')};
+ $('btnMemoryBack').onclick=function(){renderCheats();switchPage('cheats')};
+ $('btnMemRead').onclick=memDoRead;
+ $('btnMemWrite').onclick=memDoWrite;
+ $('btnMemFreezeAdd').onclick=memDoFreezeAdd;
+ $('btnMemFreezeClear').onclick=function(){freezeClear();renderFreezeList();$('memTip').textContent='已停用并清空全部冻结。'};
  $('btnPreviewCancel').onclick=function(){closeImportPreview();toast('已取消，没导入')};
  $('btnPreviewClose').onclick=closeImportPreview;
  $('btnPreviewConfirm').onclick=function(){var fn=previewConfirmFn;closeImportPreview();if(fn)fn()};

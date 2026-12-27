@@ -118,7 +118,7 @@
   <div class="wrap">
     <header class="topbar">
       <button id="btnGbaSetBack" class="icon-btn">‹ 返回</button>
-      <div class="head-mid"><b class="page-title">GBA 插件设置</b><p class="page-desc">只对 GBA 前端插件生效</p></div>
+      <div class="head-mid"><b class="page-title">GBA 插件设置</b><p class="page-desc">最上方是当前游戏的逐游戏档案；下方是插件层，对所有游戏生效</p></div>
       <span class="icon-btn ghost-space"></span>
     </header>
     <div id="gameProfile"></div><div id="gbaSettingsList"></div>
@@ -168,6 +168,7 @@
       <button id="menuUndo" data-menu="undo">撤销读档（暂无）</button>
       <button data-menu="cheats">金手指</button>
       <button data-menu="tune">微调</button>
+      <button data-menu="pergame" id="menuPerGame">逐游戏设置</button>
       <button data-menu="settings">GBA 插件设置</button>
       <button data-menu="back">返回选游戏</button>
       <button data-menu="exit">退出</button>
@@ -198,6 +199,7 @@
       <span class="icon-btn ghost-space"></span>
     </header>
     <p class="note">默认全关。打开前先存档；代码与游戏版本/地区强绑定，格式选错可能死机。改动后点「应用到内核」，若没生效重进游戏再试。</p>
+    <button id="btnGotoMemory" class="ghost-btn wide">读改内存 / 冻结</button>
     <div id="cheatList"></div>
     <section class="set-card">
       <div class="set-title">添加金手指</div>
@@ -213,6 +215,39 @@
     </section>
     <button id="btnCheatApply" class="big-btn">应用到内核</button>
     <div id="cheatApplyTip" class="note"></div>
+  </div>
+</div>
+
+<!-- 内存页：特性探测，旧内核明说不支持不白屏；地址/值均为十六进制 -->
+<div id="page-memory" class="page">
+  <div class="wrap">
+    <header class="topbar">
+      <button id="btnMemoryBack" class="icon-btn">‹ 返回</button>
+      <div class="head-mid"><b class="page-title">读改内存</b><p class="page-desc" id="memoryGameName">当前游戏</p></div>
+      <span class="icon-btn ghost-space"></span>
+    </header>
+    <p class="note" id="memSupportTip" role="status">正在探测内核内存接口…</p>
+    <section class="set-card">
+      <div class="set-title">读 / 写 / 冻结</div>
+      <p class="set-desc">地址和值都填十六进制。常用域：EWRAM 02000000–0203FFFF、IWRAM 03000000–03007FFF。ROM/BIOS 只读、拒写；MMIO 硬件寄存器写前二次确认。首次写入前自动备槽 9。</p>
+      <div class="set-label">地址（十六进制）</div>
+      <input id="memAddr" class="text-input mem-hex" spellcheck="false" autocapitalize="characters" placeholder="0x02000000">
+      <div class="set-label">位宽</div>
+      <div class="opt-grid" id="memSizeOpts"></div>
+      <button id="btnMemRead" class="big-btn">读取</button>
+      <div id="memReadResult" class="mem-result" role="status">还没读</div>
+      <div class="set-label">要写入 / 冻结的值（十六进制）</div>
+      <input id="memValue" class="text-input mem-hex" spellcheck="false" autocapitalize="characters" placeholder="如 423F">
+      <div class="mem-row">
+        <button id="btnMemWrite" class="big-btn inline">写入</button>
+        <button id="btnMemFreezeAdd" class="big-btn inline">加入冻结表</button>
+      </div>
+      <div id="memTip" class="note" role="status"></div>
+    </section>
+    <h3 class="sec">冻结表</h3>
+    <p class="note">冻结只在本次运行有效，不保存；暂停时停覆写，退出游戏清空。数值改错可能死机，先存档。</p>
+    <div id="memFreezeList"></div>
+    <button id="btnMemFreezeClear" class="ghost-btn wide">停用并清空全部冻结</button>
   </div>
 </div>
 
@@ -239,7 +274,7 @@
 <!-- 插件微调弹窗：开关/滑杆/选项/恢复默认/完成 -->
 <div id="tuneBackdrop" class="tune-backdrop hidden">
   <div class="tune-modal" role="dialog" aria-modal="true" aria-labelledby="tuneTitle">
-    <div class="tune-head"><div><b id="tuneTitle">GBA 前端 · 微调</b><p class="page-desc">改动实时生效，自动保存</p></div>
+    <div class="tune-head"><div><b id="tuneTitle">GBA 前端 · 微调</b><p class="page-desc">改的是插件层，实时生效自动保存；本游戏已改的项不受影响</p></div>
     <button id="btnTuneClose" class="icon-btn" aria-label="关闭">✕</button></div>
     <div id="tuneBody"></div>
     <div class="tune-foot">
