@@ -44,7 +44,7 @@ function switchPage(name){
  nav.classList.toggle('hidden',['home','plugins','settings'].indexOf(name)<0);
  nav.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.nav===name)});
  if(hasShell&&Shell.setPage)try{Shell.setPage(name==='home'?'start':name)}catch(e){}
- if(name==='game')resizeCanvas();
+ if(name==='game')resizeCanvas();else $('gameMenu').classList.add('hidden');
 }
 window.onShellBack=function(target){
  var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings'};
@@ -58,7 +58,7 @@ function goBack(fallback){
 /* 插件列表：Shell 只读状态，装卸走空壳管理页（接口§13） */
 function pluginData(){
  if(hasShell&&Shell.listPlugins){try{var d=JSON.parse(Shell.listPlugins());if(Array.isArray(d)&&d.length)return d}catch(e){}}
- return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion():'4.0',installed:true,enabled:true,current:true,hasUpdate:false}];
+ return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion():'4.1',installed:true,enabled:true,current:true,hasUpdate:false}];
 }
 function statusBadge(p){
  if(p.hasUpdate)return '<span class="badge up">有更新</span>';
@@ -133,7 +133,7 @@ function bindKeys(){
   ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(function(ev){el.addEventListener(ev,off)});
   el.addEventListener('contextmenu',function(e){e.preventDefault()});
  });
- document.querySelectorAll('.chin-btn').forEach(function(btn){
+ document.querySelectorAll('.chin-btn:not(.chin-menu-btn)').forEach(function(btn){
   btn.addEventListener('pointerdown',function(e){e.preventDefault();clearTimeout(chinTimer);
    var d=$('keyDisplay');d.textContent=CHIN[btn.dataset.action];d.style.fontSize='40px';d.style.color='#f5c95c';lastShown='chin';
    chinTimer=setTimeout(function(){lastShown='x';updateKeyDisplay()},1200)});
@@ -143,7 +143,7 @@ function bindKeys(){
 
 function init(){
  loadSettings();applySettings();renderPlugins('');renderOb();
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'4.0 预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'4.1预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  $('btnSearch').onclick=function(){$('searchBox').classList.toggle('hidden');if(!$('searchBox').classList.contains('hidden'))$('searchInput').focus()};
@@ -153,7 +153,6 @@ function init(){
  $('btnPickFile').onclick=pickFile;
  $('fileInput').addEventListener('change',function(e){if(e.target.files.length)handlePicked(e.target.files[0].name)});
  $('btnEnterGame').onclick=function(){if(!selectedFileName)return;$('gameNameDisplay').textContent=selectedFileName;$('gameNameSmall').textContent=selectedFileName;switchPage('game')};
- $('btnBackGame').onclick=function(){goBack('pick')};
  $('btnSaveRepo').onclick=function(){
   var v=$('repoInput').value.trim();
   if(v.indexOf('https://')!==0){$('repoTip').textContent='仓库地址要是 https 开头，没保存。';return}
@@ -164,6 +163,14 @@ function init(){
  $('btnObNext').onclick=function(){if(obStep<4){obStep++;renderOb()}else finishOb()};
  $('btnObPick').onclick=pickFile;
  bindKeys();updateKeyDisplay();
+ $('btnGameMenu').addEventListener('pointerdown',function(e){e.preventDefault();$('gameMenu').classList.toggle('hidden')});
+ document.querySelectorAll('#gameMenu button').forEach(function(b){b.onclick=function(){
+  $('gameMenu').classList.add('hidden');
+  if(b.dataset.menu==='back')goBack('pick');
+  else if(b.dataset.menu==='settings')switchPage('settings');
+  else goBack('home');
+ }});
+
  addEventListener('resize',resizeCanvas);resizeCanvas();
  switchPage(getSetting('shell.onboardingDone','')==='1'?'home':'onboarding');
 }

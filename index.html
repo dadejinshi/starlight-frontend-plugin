@@ -97,7 +97,6 @@
     <div class="screw tl"></div><div class="screw tr"></div>
     <div class="screw bl"></div><div class="screw br"></div>
     <div class="top-logo"><span class="moon sm"></span><span class="tstar">✦</span><span class="tname">星夜掌机</span></div>
-    <div class="btn-back" id="btnBackGame">‹ 返回</div>
     <div class="screen-frame"></div>
     <div class="screen-slot">
       <div id="gameNameDisplay"></div>
@@ -106,9 +105,15 @@
     <div class="power"><span class="led"></span>电源</div>
     <div id="gameNameSmall"></div>
     <button class="chin-btn" style="left:32px" data-action="FAST_FORWARD">快进</button>
-    <button class="chin-btn" style="left:121px" data-action="SAVE">存档</button>
-    <button class="chin-btn" style="left:210px" data-action="LOAD">读档</button>
-    <button class="chin-btn" style="left:299px" data-action="ROTATE">横竖屏</button>
+    <button class="chin-btn" style="left:103px" data-action="SAVE">存档</button>
+    <button class="chin-btn chin-menu-btn" style="left:174px" data-action="MENU" id="btnGameMenu">菜单</button>
+    <button class="chin-btn" style="left:245px" data-action="LOAD">读档</button>
+    <button class="chin-btn" style="left:316px" data-action="ROTATE">横竖屏</button>
+    <div id="gameMenu" class="game-menu hidden">
+      <button data-menu="back">返回</button>
+      <button data-menu="settings">设置</button>
+      <button data-menu="exit">退出</button>
+    </div>
     <div class="lr-btn" style="left:32px" data-key="L">L</div>
     <div class="lr-btn" style="left:260px" data-key="R">R</div>
     <div class="dpad-shadow"></div>
