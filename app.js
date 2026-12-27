@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=9,CURRENT_NAME='4.3';
+var CURRENT_CODE=10,CURRENT_NAME='4.4';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
@@ -12,8 +12,9 @@ var UPDATES=[['auto','自动更新'],['wifi','仅 Wi-Fi'],['manual','手动检�
 var KEY_LABELS={UP:'上',DOWN:'下',LEFT:'左',RIGHT:'右',A:'A',B:'B',L:'L',R:'R',SELECT:'Select',START:'Start'};
 var CHIN={FAST_FORWARD:'快进',SAVE:'存档',LOAD:'读档',ROTATE:'横竖屏'};
 var settings={theme:'classic-gray',orientation:'portrait',keySize:'medium',speedGear:'2',keyOpacity:'100',screenScale:'100',updateMode:'auto',repoUrl:DEFAULT_REPO};
-var currentPage='home',gbaSetFrom='settings',selectedFileName=null,pressed=new Set(),chinTimer=null,lastShown='';
-var pages={};['onboarding','home','plugins','settings','gba-settings','subscriptions','pick','game'].forEach(function(n){pages[n]=$('page-'+n)});
+var currentPage='home',gbaSetFrom='settings',selectedFileName=null,selectedFile=null,pressed=new Set(),chinTimer=null,lastShown='';
+var emu=null,emuStarting=false,ffOn=false,gameRunning=false;
+var pages={};['onboarding','home','plugins','settings','gba-settings','pick','game'].forEach(function(n){pages[n]=$('page-'+n)});
 
 function getSetting(k,d){try{if(hasShell&&Shell.getSetting)return Shell.getSetting(k,d)||d;var v=localStorage.getItem('xy.'+k);return v===null?d:v}catch(e){return d}}
 function setSetting(k,v){try{if(hasShell&&Shell.setSetting)Shell.setSetting(k,String(v));else localStorage.setItem('xy.'+k,String(v))}catch(e){}}
@@ -48,7 +49,7 @@ var ICONS={
  screen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6"/></svg>'};
 var GBA_SETTINGS=[
  {key:'keySize',icon:'key',title:'按键大小',desc:'十字、A/B、L/R 整体放大或缩小',opts:KEYSIZES},
- {key:'speedGear',icon:'speed',title:'快进档位',desc:'点下巴条「快进」时的倍速，音乐保持 1 倍不变调',opts:[['2','2 倍'],['3','3 倍'],['4','4 倍']]},
+ {key:'speedGear',icon:'speed',title:'快进档位',desc:'点下巴条「快进」时的倍速；当前开源内核快进时音乐会随之变速，加速不变调以后自研内核再做',opts:[['2','2 倍'],['3','3 倍'],['4','4 倍']]},
  {key:'orientation',icon:'orient',title:'方向',desc:'默认竖屏 1989 造型，横屏造型后续插件更新',opts:ORIENTS},
  {key:'keyOpacity',icon:'opacity',title:'按键透明度',desc:'按键半透明时能透出机身纹理',opts:[['70','70%'],['85','85%'],['100','不透明']]},
  {key:'screenScale',icon:'screen',title:'画面大小',desc:'画面在屏幕框内的占比，始终保持 3:2',opts:[['92','92%'],['96','96%'],['100','满框']]}
@@ -74,7 +75,7 @@ function switchPage(name){
  if(name==='game')resizeCanvas();else $('gameMenu').classList.add('hidden');
 }
 window.onShellBack=function(target){
- var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings','gba-settings':'gba-settings',subscriptions:'subscriptions'};
+ var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings','gba-settings':'gba-settings'};
  switchPage(map[target]||'home');
 };
 function goBack(fallback){
@@ -85,7 +86,7 @@ function goBack(fallback){
 /* 插件列表：Shell 只读状态，装卸走空壳管理页（接口§13） */
 function pluginData(){
  if(hasShell&&Shell.listPlugins){try{var d=JSON.parse(Shell.listPlugins());if(Array.isArray(d)&&d.length)return d}catch(e){}}
- return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion():'4.3',installed:true,enabled:true,current:true,hasUpdate:false}];
+ return [{id:'gba-frontend',name:'GBA 前端',description:'竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion():'4.4',installed:true,enabled:true,current:true,hasUpdate:false}];
 }
 function statusBadge(p){
  if(p.hasUpdate)return '<span class="badge up">有更新</span>';
@@ -113,6 +114,21 @@ function renderPlugins(filter){
  });
 }
 
+/* 空壳仓桥回调（接口§15）：addRepo/checkUpdate 共用 onShellCallback */
+var shellCallbacks={},shellCbSeq=0;
+window.onShellCallback=function(id,resultJson){
+ var fn=shellCallbacks[id];delete shellCallbacks[id];
+ if(!fn)return;
+ var r;try{r=JSON.parse(resultJson)}catch(e){r={ok:false,message:'空壳返回看不懂'}}
+ fn(r);
+};
+function shellCall(method,args,fn){
+ var id='cb'+(++shellCbSeq)+'-'+Date.now();
+ shellCallbacks[id]=fn;
+ try{Shell[method].apply(null,args.concat([id]))}
+ catch(e){delete shellCallbacks[id];fn({ok:false,message:String(e&&e.message||e)})}
+}
+
 /* 检查插件更新：接口v2无此桥方法，优先桥（未来），否则fetch固定仓库raw清单对比versionCode */
 function setUpdateStatus(cls,msg){
  var s=$('updateStatus');s.className='update-status '+cls;s.textContent=msg;
@@ -126,9 +142,12 @@ function checkPluginUpdate(){
   if(remote.versionCode>CURRENT_CODE)done('has','有新版 '+(remote.versionName||remote.versionCode)+'，重开应用自动更新（当前 '+CURRENT_NAME+'）');
   else done('latest','已是最新版 '+CURRENT_NAME);
  }
- if(hasShell&&Shell.checkPluginUpdate){
-  try{var r=Shell.checkPluginUpdate();if(r&&r.then)r.then(compare).catch(function(){done('fail','检查失败，继续用缓存版 '+CURRENT_NAME)});else compare(typeof r==='string'?JSON.parse(r):r)}
-  catch(e){done('fail','检查失败，继续用缓存版 '+CURRENT_NAME)}
+ if(hasShell&&typeof Shell.checkUpdate==='function'){
+  shellCall('checkUpdate',[],function(r){
+   if(r&&r.ok&&r.status==='updated')done('has','已更新到 '+(r.toVersionName||'')+'，重开应用生效');
+   else if(r&&r.ok)done('latest','已是最新版 '+CURRENT_NAME);
+   else done('fail',(r&&r.message)||('检查失败，继续用缓存版 '+CURRENT_NAME));
+  });
   return;
  }
  var ctl=('AbortController' in window)?new AbortController():null;
@@ -192,6 +211,14 @@ function importSub(){
  var list=loadSubs();
  if(list.some(function(s){return s.url===info.url})){tip.textContent='这个仓库已经订阅过了。';return}
  btn.disabled=true;btn.textContent='校验中…';tip.textContent='正在校验仓库清单…';
+ if(hasShell&&typeof Shell.addRepo==='function'){
+  shellCall('addRepo',[info.url],function(r){
+   btn.disabled=false;btn.textContent='导入并校验';
+   if(r&&r.ok){$('subUrlInput').value='';tip.textContent='导入成功，已启用（'+(r.pluginCount||0)+' 个插件）。';toast('订阅已添加');renderSubs()}
+   else tip.textContent='没导入：'+((r&&r.message)||'校验失败')+'。只加信任的仓库。';
+  });
+  return;
+ }
  function fail(){btn.disabled=false;btn.textContent='导入并校验';tip.textContent='校验失败：仓库里没找到可用的插件清单（index.json / manifest.json），没导入。只加信任的仓库。'}
  function ok(name){
   list.push({name:name||info.repo,url:info.url,enabled:true,isDefault:false});
@@ -211,6 +238,60 @@ function importSub(){
    .catch(function(){if(timer)clearTimeout(timer);if(next)next();else fail()});
  }
  tryFetch(info.index,true,function(){tryFetch(info.manifest,false,null)});
+}
+
+/* 本地导入插件：与导入游戏严格隔离——独立入口/类型校验/存储键，不执行插件代码，装载走空壳 */
+var PLUGIN_STORE_KEY='plugin.localImports';
+var GAME_EXT=/\.(gba|gbc|gb|7z)$/i,PLUGIN_EXT=/\.(json|zip)$/i;
+function loadLocalPlugins(){try{var d=JSON.parse(getSetting(PLUGIN_STORE_KEY,''));if(Array.isArray(d))return d}catch(e){}return[]}
+function saveLocalPlugins(l){setSetting(PLUGIN_STORE_KEY,JSON.stringify(l))}
+function renderLocalPlugins(){
+ var box=$('localPluginList');if(!box)return;
+ var list=loadLocalPlugins();
+ box.innerHTML=list.length?list.map(function(p,i){
+  return '<div class="sub-card"><div class="sub-main"><b>'+esc(p.name)+'</b> <span class="badge off">本地导入</span>'+
+   '<p class="sub-url">'+esc(p.detail||'')+'</p></div>'+
+   '<button class="mini-btn" data-local-del="'+i+'">移除记录</button></div>';
+ }).join(''):'<p class="note">还没本地导入过插件。</p>';
+ box.querySelectorAll('[data-local-del]').forEach(function(b){
+  b.onclick=function(){var l=loadLocalPlugins();l.splice(+b.dataset.localDel,1);saveLocalPlugins(l);renderLocalPlugins();toast('已移除本地导入记录')};
+ });
+}
+function sha256Hex(buf){
+ if(!(window.crypto&&crypto.subtle))return Promise.resolve('');
+ return crypto.subtle.digest('SHA-256',buf).then(function(h){
+  return Array.from(new Uint8Array(h)).map(function(x){return x.toString(16).padStart(2,'0')}).join('');
+ }).catch(function(){return ''});
+}
+function importLocalPlugin(file){
+ var tip=$('pluginFileTip');
+ function refuse(msg){tip.textContent=msg;toast('没导入')}
+ if(!file)return;
+ if(GAME_EXT.test(file.name)){refuse('这是游戏文件，这里只收插件。请去「选游戏」导入游戏。');return}
+ if(!PLUGIN_EXT.test(file.name)){refuse('只收插件清单（.json）或插件包（.zip），这个文件类型不对，没导入。');return}
+ if(file.size>20*1024*1024){refuse('文件太大了（超过 20MB），没导入。');return}
+ tip.textContent='正在校验 '+file.name+' …';
+ file.arrayBuffer().then(function(buf){
+  var detail;
+  if(/\.json$/i.test(file.name)){
+   var data;try{data=JSON.parse(new TextDecoder().decode(buf))}catch(e){refuse('清单不是合法 JSON，没导入。');return null}
+   if(Array.isArray(data.plugins)&&data.plugins.length)detail='插件总清单 · '+data.plugins.length+' 个插件';
+   else if(typeof data.versionCode==='number'&&data.files)detail='插件清单 · 版本 '+(data.versionName||data.versionCode);
+   else{refuse('这不是插件清单（缺 plugins 或 versionCode/files），没导入。');return null}
+  }else{
+   var head=new Uint8Array(buf.slice(0,2));
+   if(head[0]!==0x50||head[1]!==0x4b){refuse('插件包格式不对（不是 zip），没导入。');return null}
+   detail='插件包 · '+(file.size/1024).toFixed(0)+' KB · 待空壳校验装载';
+  }
+  return sha256Hex(buf).then(function(hash){
+   var list=loadLocalPlugins();
+   if(hash&&list.some(function(p){return p.hash===hash})){tip.textContent='这个插件文件已经导入过了。';return}
+   list.unshift({name:file.name,detail:detail,hash:hash,at:Date.now()});
+   saveLocalPlugins(list);renderLocalPlugins();
+   tip.textContent='导入成功，已记录。插件代码不在这里执行，装载校验走空壳。';
+   toast('插件已导入');
+  });
+ }).catch(function(){refuse('读取文件失败，没导入。')});
 }
 
 /* 首次引导五步 */
@@ -237,40 +318,81 @@ function finishOb(){setSetting('shell.onboardingDone','1');switchPage('home');to
 
 /* 选文件 */
 function pickFile(){if(hasShell&&Shell.pickFile)Shell.pickFile();else $('fileInput').click()}
-function handlePicked(name){
- if(name){selectedFileName=name;$('fileNameDisplay').textContent=name;$('btnEnterGame').disabled=false;$('obFileName').textContent=name}
- else{selectedFileName=null;$('fileNameDisplay').textContent='还没选文件';$('btnEnterGame').disabled=true}
+function handlePicked(name,file){
+ if(name&&PLUGIN_EXT.test(name)&&!/\.zip$/i.test(name)){toast('这是插件文件，请去「插件」页导入');return}
+ if(name&&!GAME_EXT.test(name)){toast('这里只收游戏文件（.gba/.gbc/.gb/.7z）');return}
+ if(name){selectedFileName=name;selectedFile=file||null;$('fileNameDisplay').textContent=name;$('btnEnterGame').disabled=false;$('obFileName').textContent=name}
+ else{selectedFileName=null;selectedFile=null;$('fileNameDisplay').textContent='还没选文件';$('btnEnterGame').disabled=true}
 }
 window.onFilePicked=handlePicked;
 window.onPluginUpdated=function(v){var t=$('updateTip');t.classList.remove('hidden');t.textContent='插件已更新到 '+v};
+
+/* mGBA 开源内核（@thenick775/mgba-wasm 1.1.1，MPL-2.0，见 LICENSE-MPL-2.0.txt） */
+function setStatus(msg){var d=$('keyDisplay');d.textContent=msg;d.style.fontSize=gameRunning?'15px':'24px';d.style.color='#f5c95c';lastShown='status'}
+function startGame(){
+ if(!selectedFile){ /* 空壳选文件只回名字、拿不到字节：明确提示，不崩溃 */
+  gameRunning=false;$('screenSlot').classList.remove('running');
+  setStatus('空壳只回了文件名，拿不到游戏字节，暂时开不了游戏；等空壳把文件内容传进来再玩');
+  return;
+ }
+ if(emuStarting)return;emuStarting=true;
+ setStatus('正在启动内核…');
+ var file=selectedFile;
+ var ready=emu?Promise.resolve(emu):import('./mgba.js').then(function(m){return m.default({canvas:$('emuCanvas')})}).then(function(mod){emu=mod;window.__xyEmu=mod;return mod.FSInit().then(function(){return mod})});
+ ready.then(function(mod){return file.arrayBuffer().then(function(buf){
+  var safe=file.name.replace(/[^\w.\-\u4e00-\u9fff]/g,'_');
+  if(!/\.(gba|gbc|gb|zip|7z)$/i.test(safe))safe+='.gba';
+  try{if(gameRunning)mod.quitGame()}catch(e){}
+  mod.FS.writeFile('/data/games/'+safe,new Uint8Array(buf));
+  if(!mod.loadGame('/data/games/'+safe))throw new Error('loadGame 失败，文件可能不是有效的 GBA 游戏');
+  gameRunning=true;ffOn=false;
+  try{if(mod.SDL2&&mod.SDL2.audioContext&&mod.SDL2.audioContext.resume)mod.SDL2.audioContext.resume()}catch(e){}
+  $('screenSlot').classList.add('running');
+  setStatus('运行中 · 按任意键');
+  emuStarting=false;
+ })}).catch(function(err){
+  emuStarting=false;gameRunning=false;$('screenSlot').classList.remove('running');
+  setStatus('启动失败：'+(err&&err.message?err.message:err));
+ });
+}
+function emuKey(k,down){
+ if(!emu||!gameRunning)return;
+ try{if(down)emu.buttonPress(k.toLowerCase());else emu.buttonUnpress(k.toLowerCase())}catch(e){}
+}
 
 /* 游戏页按键 */
 function resizeCanvas(){var s=Math.min(innerWidth/412,innerHeight/915);$('canvas').style.transform='translate(-50%,-50%) scale('+s+')'}
 function updateKeyDisplay(){
  var d=$('keyDisplay');
- if(!pressed.size){if(lastShown!==''){d.textContent='按任意键';d.style.fontSize='32px';d.style.color='#9fc3ff';lastShown=''}}
+ if(!pressed.size){if(lastShown!==''){d.textContent=gameRunning?'运行中 · 按任意键':'按任意键';d.style.fontSize=gameRunning?'15px':'32px';d.style.color='#9fc3ff';lastShown=''}}
  else{var str=Array.from(pressed).map(function(k){return KEY_LABELS[k]}).join('+');
-  if(str!==lastShown){d.textContent=str;d.style.fontSize='56px';d.style.color='#fff';lastShown=str}}
+  if(str!==lastShown){d.textContent=str;d.style.fontSize=gameRunning?'15px':'56px';d.style.color='#fff';lastShown=str}}
 }
 function bindKeys(){
  document.querySelectorAll('[data-key]').forEach(function(el){
   var k=el.dataset.key;
-  el.addEventListener('pointerdown',function(e){e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}pressed.add(k);el.classList.add('on');updateKeyDisplay()});
-  var off=function(){pressed.delete(k);el.classList.remove('on');updateKeyDisplay()};
+  el.addEventListener('pointerdown',function(e){e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}pressed.add(k);el.classList.add('on');emuKey(k,true);updateKeyDisplay()});
+  var off=function(){if(pressed.has(k))emuKey(k,false);pressed.delete(k);el.classList.remove('on');updateKeyDisplay()};
   ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(function(ev){el.addEventListener(ev,off)});
   el.addEventListener('contextmenu',function(e){e.preventDefault()});
  });
  document.querySelectorAll('.chin-btn:not(.chin-menu-btn)').forEach(function(btn){
   btn.addEventListener('pointerdown',function(e){e.preventDefault();clearTimeout(chinTimer);
-   var d=$('keyDisplay');d.textContent=btn.dataset.action==='FAST_FORWARD'?'快进 '+settings.speedGear+' 倍':CHIN[btn.dataset.action];d.style.fontSize='40px';d.style.color='#f5c95c';lastShown='chin';
-   chinTimer=setTimeout(function(){lastShown='x';updateKeyDisplay()},1200)});
+   var act=btn.dataset.action,msg;
+   if(act==='FAST_FORWARD'){
+    if(!emu||!gameRunning)msg='还没开始游戏，先选游戏文件';
+    else{ffOn=!ffOn;try{emu.setFastForwardMultiplier(ffOn?(+settings.speedGear||2):1)}catch(_){}
+     msg=ffOn?'快进 '+settings.speedGear+' 倍（音乐随之变速）':'快进关 · 1 倍'}
+   }else msg=CHIN[act]+'：后续版本再做';
+   setStatus(msg);
+   chinTimer=setTimeout(function(){lastShown='x';updateKeyDisplay()},1600)});
   btn.addEventListener('contextmenu',function(e){e.preventDefault()});
  });
 }
 
 function init(){
  loadSettings();applySettings();renderPlugins('');renderOb();
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'4.3预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion():'4.4预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  $('btnSearch').onclick=function(){$('searchBox').classList.toggle('hidden');if(!$('searchBox').classList.contains('hidden'))$('searchInput').focus()};
@@ -279,15 +401,18 @@ function init(){
  $('btnCheckUpdate').onclick=checkPluginUpdate;
  renderSubs();
  $('btnGbaSetBack').onclick=function(){switchPage(gbaSetFrom)};
- $('btnSubscriptions').onclick=function(){renderSubs();switchPage('subscriptions')};
- $('btnSubBack').onclick=function(){goBack('settings')};
- $('btnSubAdd').onclick=function(){$('subAddBox').classList.toggle('hidden');if(!$('subAddBox').classList.contains('hidden'))$('subUrlInput').focus()};
+ $('btnGotoPlugins').onclick=function(){renderSubs();renderLocalPlugins();switchPage('plugins')};
  $('btnSubImport').onclick=importSub;
+ $('tabImportOnline').onclick=function(){$('tabImportOnline').classList.add('on');$('tabImportLocal').classList.remove('on');$('importOnlineBox').classList.remove('hidden');$('importLocalBox').classList.add('hidden')};
+ $('tabImportLocal').onclick=function(){$('tabImportLocal').classList.add('on');$('tabImportOnline').classList.remove('on');$('importLocalBox').classList.remove('hidden');$('importOnlineBox').classList.add('hidden');renderLocalPlugins()};
+ $('btnPickPluginFile').onclick=function(){$('pluginFileInput').click()};
+ $('pluginFileInput').addEventListener('change',function(e){if(e.target.files.length)importLocalPlugin(e.target.files[0]);e.target.value=''});
+ renderLocalPlugins();
  $('btnSubTutorial').onclick=function(){$('subTutorial').classList.toggle('hidden')};
  document.querySelector('.back-btn').onclick=function(){goBack('home')};
  $('btnPickFile').onclick=pickFile;
- $('fileInput').addEventListener('change',function(e){if(e.target.files.length)handlePicked(e.target.files[0].name)});
- $('btnEnterGame').onclick=function(){if(!selectedFileName)return;$('gameNameDisplay').textContent=selectedFileName;$('gameNameSmall').textContent=selectedFileName;switchPage('game')};
+ $('fileInput').addEventListener('change',function(e){if(e.target.files.length)handlePicked(e.target.files[0].name,e.target.files[0])});
+ $('btnEnterGame').onclick=function(){if(!selectedFileName)return;$('gameNameDisplay').textContent=selectedFileName;$('gameNameSmall').textContent=selectedFileName;switchPage('game');startGame()};
  $('btnSaveRepo').onclick=function(){
   var v=$('repoInput').value.trim();
   if(v.indexOf('https://')!==0){$('repoTip').textContent='仓库地址要是 https 开头，没保存。';return}
