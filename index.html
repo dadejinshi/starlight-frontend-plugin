@@ -8,7 +8,7 @@
 <link rel="preload" href="mgba.wasm" as="fetch" type="application/wasm" crossorigin>
 <title>星夜掌机</title>
 </head>
-<body data-ui-theme="ios" data-theme="classic-gray" data-keysize="medium" data-orient="portrait">
+<body data-ui-theme="ios" data-body-style="modern" data-theme="classic-gray" data-keysize="medium" data-orient="portrait">
 
 <!-- 首次引导 -->
 <div id="page-onboarding" class="page">
@@ -97,7 +97,7 @@
   <div class="wrap">
     <header class="topbar"><div><b class="page-title">设置</b><p class="page-desc">全局设置，对所有插件生效</p></div></header>
     <section class="set-card">
-      <button id="btnThemeEntry" class="theme-entry" type="button"><span class="theme-entry-main"><span class="set-title">主题</span><span class="set-desc">苹果 / 谷歌 / 微软 / IBM 四种界面风格</span></span><span class="theme-entry-cur"><span id="uiThemeCur">苹果 iOS 风</span><span class="theme-entry-arrow">›</span></span></button>
+      <button id="btnThemeEntry" class="theme-entry" type="button"><span class="theme-entry-main"><span class="set-title">主题</span><span class="set-desc">界面风格 + 机身造型，也可从左边缘滑出</span></span><span class="theme-entry-cur"><span id="uiThemeCur">苹果 iOS 风 · 现代极简</span><span class="theme-entry-arrow">›</span></span></button>
     </section>
     <section class="set-card">
       <div class="set-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg><div><div class="set-title">机身配色</div><p class="set-desc">换机身与界面的配色，随时可改</p></div></div>
@@ -114,13 +114,31 @@
   </div>
 </div>
 
-<!-- 主题二级菜单：四种大厂风格，照参考图复刻 -->
+<!-- 主题二级菜单：界面风格 + 机身造型两组，照参考图复刻；主入口是插件内左滑菜单 -->
 <div id="page-theme" class="page">
   <div class="wrap">
     <header class="topbar"><button id="btnThemeBack" class="icon-btn">‹ 返回</button><div class="head-mid"><b class="page-title">主题</b><p class="page-desc">点选即时生效，不用重启</p></div><span class="icon-btn ghost-space"></span></header>
+    <h3 class="theme-group-title">界面风格</h3>
     <div id="uiThemeList"></div>
+    <h3 class="theme-group-title">机身造型</h3>
+    <div id="bodyStyleList"></div>
+    <div class="theme-confirm-bar"><button id="btnThemeCancel" class="ghost-btn" type="button">取消</button><button id="btnThemeConfirm" class="big-btn inline" type="button">确认应用</button></div>
   </div>
 </div>
+
+<!-- 插件内左滑菜单：左边缘右滑（或右边缘左滑）呼出，不用长按；游戏内呼出自动暂停防误触 -->
+<div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+<aside id="pluginDrawer" class="plugin-drawer hidden" aria-label="插件菜单">
+  <header class="drawer-head"><div><b>插件菜单</b><p>主题与插件设置，点选即时生效</p></div><button id="btnDrawerClose" class="icon-btn" type="button">✕</button></header>
+  <div class="drawer-body">
+    <h3 class="theme-group-title">界面风格</h3>
+    <div id="drawerUiThemeList"></div>
+    <h3 class="theme-group-title">机身造型</h3>
+    <div id="drawerBodyStyleList"></div>
+    <p class="note">点选先实时预览，确认才保存，取消恢复原样。呼出：下巴「菜单」为主，左边缘滑动、长按机身标志/画面框为辅。游戏内呼出自动暂停并抬起按键，关闭恢复运行，不重启不重载。</p>
+  </div>
+  <footer class="drawer-foot"><button id="btnDrawerCancel" class="ghost-btn" type="button">取消</button><button id="btnDrawerConfirm" class="big-btn inline" type="button">确认应用</button></footer>
+</aside>
 
 <!-- GBA 插件设置：机身菜单进入，声明项由 app.js 渲染 -->
 <div id="page-gba-settings" class="page">
@@ -196,6 +214,7 @@
       <button id="menuUndo" data-menu="undo">撤销读档（暂无）</button>
       <button data-menu="cheats">金手指</button>
       <button data-menu="tune">微调</button>
+      <button data-menu="theme">主题（风格 / 造型）</button>
       <button data-menu="pergame" id="menuPerGame">逐游戏设置</button>
       <button data-menu="settings">GBA 插件设置</button>
       <button data-menu="back">返回选游戏</button>

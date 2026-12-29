@@ -4,16 +4,17 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=27,CURRENT_NAME='6.5';
+var CURRENT_CODE=28,CURRENT_NAME='6.6';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var UI_THEMES=[['ios','苹果 iOS 风','浅底白卡 · 大标题 · 软阴影'],['material','谷歌 Material 3 风','大圆角 · 色调卡片 · 椭圆选中'],['fluent','微软 Fluent 2 风','白底细边框 · 信息排布密'],['carbon','IBM Carbon 风','灰白直角 · 细线列表 · 蓝竖条']];
+var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 会议定版序：现代极简<星夜黑<横屏<透明壳；风格只管颜色字体圆角材质，造型只管边框按键外观纹理，共用布局几何热区 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
 var UPDATES=[['auto','自动更新'],['wifi','仅 Wi-Fi'],['manual','手动检查']];
 var KEY_LABELS={UP:'上',DOWN:'下',LEFT:'左',RIGHT:'右',A:'A',B:'B',L:'L',R:'R',SELECT:'Select',START:'Start'};
 var CHIN={FAST_FORWARD:'快进',SAVE:'存档',LOAD:'读档',ROTATE:'横竖屏'};
 var TUNE_DEFAULTS={keyScale:'100',keyOpacity:'100',screenScale:'100',speedGear:'2',orientation:'portrait',showKeyHint:'1',keyVibrate:'0',turboA:'0',turboB:'0',turboPeriod:'6',screenFilter:'nearest',screenBrightness:'100',volume:'100',muted:'0'};
-var settings={theme:'classic-gray',uiTheme:'ios',orientation:'portrait',keySize:'medium',speedGear:'2',keyOpacity:'100',screenScale:'100',keyScale:'100',showKeyHint:'1',keyVibrate:'0',turboA:'0',turboB:'0',turboPeriod:'6',screenFilter:'nearest',screenBrightness:'100',volume:'100',muted:'0',updateMode:'auto',repoUrl:DEFAULT_REPO};
+var settings={theme:'classic-gray',uiTheme:'ios',bodyStyle:'modern',orientation:'portrait',keySize:'medium',speedGear:'2',keyOpacity:'100',screenScale:'100',keyScale:'100',showKeyHint:'1',keyVibrate:'0',turboA:'0',turboB:'0',turboPeriod:'6',screenFilter:'nearest',screenBrightness:'100',volume:'100',muted:'0',updateMode:'auto',repoUrl:DEFAULT_REPO};
 var currentPage='home',gbaSetFrom='settings',selectedFileName=null,selectedFile=null,pressed=new Set(),chinTimer=null,lastShown='';
 var inputState=XYInput.createState(),emuSent=new Set(),turboStart={A:null,B:null},inputRaf=null,padConnected=false,padAxis={},padPrev={},currentOrient=null,suppressGbaRender=false;
 var emu=null,emuStarting=false,startingGen=0,coreHasGame=false,lastStartError='',ffOn=false,gameRunning=false;
@@ -29,7 +30,9 @@ function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏�
  document.body.dataset.theme=settings.theme;
  if(UI_THEMES.every(function(t){return t[0]!==settings.uiTheme}))settings.uiTheme='ios';
  document.body.dataset.uiTheme=settings.uiTheme;
- renderUiThemes();
+ if(BODY_STYLES.every(function(t){return t[0]!==settings.bodyStyle}))settings.bodyStyle='modern';
+ document.body.dataset.bodyStyle=settings.bodyStyle;
+ renderUiThemes();renderBodyStyles();
  var ks=+effectiveSetting('keyScale')||100;
  document.body.dataset.keysize=ks<=92?'small':ks>=108?'large':'medium';
  $('repoInput').value=settings.repoUrl;
@@ -43,17 +46,95 @@ function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏�
  if(typeof applyOrientation==='function')applyOrientation();
 }
 /*APPLY-END*/
+function themeCard(t,on,previewCls,onclick){
+ var b=document.createElement('button');b.type='button';
+ b.className='ui-theme-card'+(on?' on':'');
+ b.innerHTML='<span class="ui-theme-preview '+previewCls+'"><i></i><i></i><i></i></span><span class="ui-theme-main"><b>'+t[1]+'</b><small>'+t[2]+'</small></span><span class="ui-theme-check">'+(on?'✓':'')+'</span>';
+ b.onclick=onclick;return b;
+}
 function renderUiThemes(){
  var cur=UI_THEMES.filter(function(t){return t[0]===settings.uiTheme})[0]||UI_THEMES[0];
- if($('uiThemeCur'))$('uiThemeCur').textContent=cur[1];
- var box=$('uiThemeList');if(!box)return;box.innerHTML='';
- UI_THEMES.forEach(function(t){
-  var b=document.createElement('button');b.type='button';
-  b.className='ui-theme-card'+(settings.uiTheme===t[0]?' on':'');
-  b.innerHTML='<span class="ui-theme-preview pv-'+t[0]+'"><i></i><i></i><i></i></span><span class="ui-theme-main"><b>'+t[1]+'</b><small>'+t[2]+'</small></span><span class="ui-theme-check">'+(settings.uiTheme===t[0]?'✓':'')+'</span>';
-  b.onclick=function(){settings.uiTheme=t[0];setSetting('uiTheme',t[0]);applySettings();toast('已切换到'+t[1])};
-  box.appendChild(b);
+ var curBody=BODY_STYLES.filter(function(t){return t[0]===settings.bodyStyle})[0]||BODY_STYLES[0];
+ if($('uiThemeCur'))$('uiThemeCur').textContent=cur[1]+' · '+curBody[1].replace('竖屏','');
+ ['uiThemeList','drawerUiThemeList'].forEach(function(id){
+  var box=$(id);if(!box)return;box.innerHTML='';
+  UI_THEMES.forEach(function(t){
+   box.appendChild(themeCard(t,settings.uiTheme===t[0],'pv-'+t[0],function(){previewUiTheme(t)}));
+  });
  });
+}
+function renderBodyStyles(){
+ ['bodyStyleList','drawerBodyStyleList'].forEach(function(id){
+  var box=$(id);if(!box)return;box.innerHTML='';
+  BODY_STYLES.forEach(function(t){
+   box.appendChild(themeCard(t,settings.bodyStyle===t[0],'pv-body-'+t[0],function(){previewBodyStyle(t)}));
+  });
+ });
+}
+/* 二级菜单实时预览：点选只改内存+画面不落盘，确认应用才保存，取消/关菜单回滚快照 */
+var themeSnapshot=null;
+function ensureThemeSnapshot(){if(!themeSnapshot)themeSnapshot={uiTheme:settings.uiTheme,bodyStyle:settings.bodyStyle,orientation:settings.orientation}}
+function previewUiTheme(t){ensureThemeSnapshot();settings.uiTheme=t[0];applySettings();toast('预览：'+t[1]+'，确认应用才保存')}
+function previewBodyStyle(t){ensureThemeSnapshot();settings.bodyStyle=t[0];settings.orientation=t[3];applySettings();toast('预览造型：'+t[1]+'，确认应用才保存')}
+function confirmTheme(){
+ setSetting('uiTheme',settings.uiTheme);setSetting('bodyStyle',settings.bodyStyle);setSetting('orientation',settings.orientation);
+ if(typeof gameOverrideValue==='function'&&gameOverrideValue('orientation')!=='')setGameOverride('orientation',settings.orientation);
+ themeSnapshot=null;applySettings();toast('主题已应用');
+}
+function cancelTheme(){
+ if(themeSnapshot){settings.uiTheme=themeSnapshot.uiTheme;settings.bodyStyle=themeSnapshot.bodyStyle;settings.orientation=themeSnapshot.orientation;themeSnapshot=null;applySettings()}
+}
+/* 插件内菜单：主入口下巴菜单按钮；辅助左边缘非按键区滑动达阈值、长按机身标志/画面框。
+   打开暂停+独占触摸+释放已按按键不透传，关闭恢复运行不重启不重载 */
+var drawerResume=false;
+function drawerOpen(){var d=$('pluginDrawer');return !!(d&&!d.classList.contains('hidden'))}
+function openDrawer(resumeAfter){
+ if(drawerOpen())return;
+ drawerResume=(resumeAfter!==undefined)?!!resumeAfter:(currentPage==='game'&&gameRunning&&!emuPaused);
+ clearPressed();if(currentPage==='game')pauseEmu();
+ ensureThemeSnapshot();renderUiThemes();renderBodyStyles();
+ $('drawerBackdrop').classList.remove('hidden');$('pluginDrawer').classList.remove('hidden');
+}
+function closeDrawer(confirm){
+ if(!drawerOpen())return;
+ if(confirm)confirmTheme();else cancelTheme();
+ $('drawerBackdrop').classList.add('hidden');$('pluginDrawer').classList.add('hidden');
+ if(drawerResume&&currentPage==='game'&&$('gameMenu').classList.contains('hidden')&&$('tuneBackdrop').classList.contains('hidden'))resumeEmu();
+ drawerResume=false;
+}
+function bindDrawer(){
+ var start=null,longTimer=null;
+ document.addEventListener('pointerdown',function(e){
+  if(drawerOpen())return;
+  var ae=document.activeElement;
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'))return;
+  /* 长按只认机身标志/画面框 */
+  if(e.target.closest&&e.target.closest('.top-logo,.screen-frame')){
+   var x0=e.clientX,y0=e.clientY;
+   longTimer=setTimeout(function(){longTimer=null;openDrawer()},550);
+   var cancelLong=function(ev){if(Math.abs(ev.clientX-x0)>12||Math.abs(ev.clientY-y0)>12){clearTimeout(longTimer);longTimer=null}};
+   document.addEventListener('pointermove',cancelLong,{once:true});
+   document.addEventListener('pointerup',function(){clearTimeout(longTimer);longTimer=null},{once:true});
+   return;
+  }
+  /* 左滑辅助：只限左边缘非按键区，达阈值才呼出 */
+  if(e.clientX>28)return;
+  if(e.target.closest&&e.target.closest('[data-key],.chin-btn,button,input,select,textarea,a'))return;
+  start={id:e.pointerId,x:e.clientX,y:e.clientY};
+ },true);
+ document.addEventListener('pointermove',function(e){
+  if(!start||e.pointerId!==start.id)return;
+  var dx=e.clientX-start.x,dy=e.clientY-start.y;
+  if(Math.abs(dy)>70){start=null;return}
+  if(dx>=52){start=null;openDrawer()}
+ },true);
+ ['pointerup','pointercancel'].forEach(function(ev){document.addEventListener(ev,function(e){if(start&&e.pointerId===start.id)start=null},true)});
+ $('drawerBackdrop').addEventListener('pointerdown',function(e){e.preventDefault();closeDrawer(false)});
+ $('btnDrawerClose').onclick=function(){closeDrawer(false)};
+ $('btnDrawerConfirm').onclick=function(){closeDrawer(true)};
+ $('btnDrawerCancel').onclick=function(){closeDrawer(false)};
+ if($('btnThemeConfirm'))$('btnThemeConfirm').onclick=function(){confirmTheme();switchPage('settings')};
+ if($('btnThemeCancel'))$('btnThemeCancel').onclick=function(){cancelTheme();switchPage('settings')};
 }
 function renderOpts(box,opts,key,swatch){
  box.innerHTML='';
@@ -941,7 +1022,7 @@ function syncPressedUI(){ /* 高亮按意图，不随连发通断闪 */
  document.querySelectorAll('[data-key]').forEach(function(el){el.classList.toggle('on',pressed.has(el.dataset.key))});
  updateKeyDisplay();
 }
-function inputBlocked(){var m=$('gameMenu'),t=$('tuneBackdrop');return !!((m&&!m.classList.contains('hidden'))||(t&&!t.classList.contains('hidden')))} /* 菜单/微调开着：触控/手柄/键盘一律不注入游戏键 */
+function inputBlocked(){var m=$('gameMenu'),t=$('tuneBackdrop');return !!((m&&!m.classList.contains('hidden'))||(t&&!t.classList.contains('hidden'))||drawerOpen())} /* 菜单/微调开着：触控/手柄/键盘一律不注入游戏键 */
 function pressSource(source,k){if(inputBlocked())return;if(XYInput.press(inputState,source,k)){refreshEmuKey(k);syncPressedUI();ensureInputLoop()}} /* 关闭后不自动重压：触控无新 pointerdown、手柄 padPrev 已记当前态、键盘 repeat 已忽略，都等松开再按 */
 function releaseSource(source,k){if(XYInput.release(inputState,source,k)){refreshEmuKey(k);syncPressedUI()}}
 function ensureInputLoop(){
@@ -1002,7 +1083,7 @@ function applyOrientation(){
   if(wasRunning&&!menuOpen&&!tuneOpen){ /* 真切换才暂停，validate 后恢复；菜单开保持暂停 */
    pauseEmu();
    requestAnimationFrame(function(){validateCanvas();
-    if(currentPage==='game'&&$('gameMenu').classList.contains('hidden')&&$('tuneBackdrop').classList.contains('hidden')&&!document.hidden)resumeEmu()});
+    if(currentPage==='game'&&$('gameMenu').classList.contains('hidden')&&$('tuneBackdrop').classList.contains('hidden')&&!drawerOpen()&&!document.hidden)resumeEmu()});
   }
  }
 }
@@ -1544,7 +1625,7 @@ function init(){
  loadSettings();applySettings();renderPlugins();renderOb();
  try{schedulePreload()}catch(e){} /* 6.1：开应用就预编译/预加载内核 */
  try{refreshRomCacheInfo()}catch(e){}
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion()  :'6.5预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion()   :'6.6预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  /* 首页搜索常驻：实时过滤只影响首页网格，不动插件页列表 */
@@ -1552,7 +1633,7 @@ function init(){
  $('btnCheckUpdate').onclick=checkPluginUpdate;
  renderSubs();
  $('btnGbaSetBack').onclick=function(){switchPage(gbaSetFrom);if(gbaSetFrom==='game')resumeEmu()};
- $('btnThemeEntry').onclick=function(){renderUiThemes();switchPage('theme')};
+ $('btnThemeEntry').onclick=function(){openDrawer()};bindDrawer();
  $('btnThemeBack').onclick=function(){switchPage('settings')};
  $('btnGotoPlugins').onclick=function(){renderSubs();renderLocalPlugins();switchPage('plugins')};
  $('btnSubImport').onclick=importSub;
@@ -1596,7 +1677,8 @@ function init(){
  document.addEventListener('keydown',function(e){
   if(e.code==='Escape'){
    if(e.repeat)return;
-   if(!$('tuneBackdrop').classList.contains('hidden')){closeTune();if(currentPage==='game')resumeEmu()}
+   if(drawerOpen())closeDrawer(false);
+   else if(!$('tuneBackdrop').classList.contains('hidden')){closeTune();if(currentPage==='game')resumeEmu()}
    else if(currentPage==='game'){if($('gameMenu').classList.contains('hidden'))openGameMenu();else closeGameMenu(true)}
    return;
   }
@@ -1643,6 +1725,7 @@ function init(){
   }
   else if(m==='cheats'){closeGameMenu(false);renderCheats();switchPage('cheats')}
   else if(m==='tune'){closeGameMenu(false);openTune()}
+  else if(m==='theme'){closeGameMenu(false);openDrawer(true)}
   else if(m==='pergame'){
    if(!selectedFileName){toast('先选游戏，再改逐游戏设置');return}
    closeGameMenu(false);gbaSetFrom='game';switchPage('gba-settings');
