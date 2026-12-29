@@ -1,9 +1,9 @@
 {
-  "versionCode": 25,
-  "versionName": "6.3",
+  "versionCode": 26,
+  "versionName": "6.4",
   "files": {
     "index.html": "aa6bf41745222b3507e4f67e912ef17e40154a62a3a3829c870269e502dc9535",
-    "style.css": "487aef60872614e4b6cf6652092093099fbfb629411329d90ad72346eaf8d50d",
+    "style.css": "454758da0d7b07091085a229a8ba42dad5f0a6ef6e26879c527520dd9c296ac7",
     "app.js": "97854f352e4362379c5c7586e5e50ead0237e9332934c9d88c5779e1c38156e1",
     "xy-library.js": "9ed25d8179ffcc935033e619ab88da26bd08f2e439525af6fa96a9116a8c2744",
     "xy-input.js": "629ee016fdf615f4eac64caf8fbc4c85cf5cf9d3ce7196490b8308c3b2236633",
