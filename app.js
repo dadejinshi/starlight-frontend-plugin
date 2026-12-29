@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=24,CURRENT_NAME='6.2';
+var CURRENT_CODE=25,CURRENT_NAME='6.3';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
@@ -155,6 +155,7 @@ function syncLibToolbar(){
 function upsertEntry(name,size){ /* 选文件不算游玩：lastPlayedAt 只在点进入游戏时 touch；新选重置搜索/只看收藏并高亮 */
  var l=loadEntries(),e=l.filter(function(x){return x.fileName===name})[0];
  if(!e){e={id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),fileName:name,displayName:name.replace(/\.[^.]+$/,''),sizeBytes:size||0,addedAt:Date.now(),lastPlayedAt:0,favorite:false};l.unshift(e)}
+ else if(size)e.sizeBytes=size; /* 6.3：令牌取到字节后条目大小同步更新，不停在 0 */
  saveEntries(l);libQuery='';libPrefs.favOnly=false;saveLibPrefs();libHighlightId=e.id;syncLibToolbar();renderLibrary();return e;
 }
 function touchLastPlayed(){
@@ -557,25 +558,62 @@ function renderOb(){
 }
 function finishOb(){setSetting('shell.onboardingDone','1');switchPage('home');toast('设置好了，选游戏开玩')}
 
-/* 选文件 */
+/* 选文件（6.3）：普通 File 路径不变；空壳 v3 回调 onFilePicked(displayName, token字符串) 时，
+   第二参不是 File，必须按令牌去空壳同源地址取字节组装 File，绝不能把字符串存进 selectedFile。 */
+/*PICKED-BEGIN*/
+var pickedGen=0; /* 令牌取字节是异步的：新选/取消后旧一代结果作废，不覆盖当前选择 */
 function pickFile(){if(hasShell&&Shell.pickFile)Shell.pickFile();else $('fileInput').click()}
+function applyPickedFile(name,file){ /* 已拿到 File（或只回名字）后的共同落点：条目/预读/进入按钮一并更新 */
+ selectedFileName=name;selectedFile=file||null;lastStartError='';$('fileNameDisplay').textContent=name;$('btnEnterGame').disabled=false;$('obFileName').textContent=name;
+ /* 非关键渲染出错不能丢掉已选文件、不能让进入按钮失效（6.0） */
+ try{upsertEntry(name,file?file.size:0)}catch(e){}
+ try{applySettings()}catch(e){}
+ try{renderGameProfile()}catch(e){}
+ try{schedulePreload()}catch(e){}
+ try{prefetchRom(name,file)}catch(e){} /* 6.1：选完立刻并行预读，进游戏只剩写FS+loadGame */
+ if(!file)tryRomCache(name,0).then(function(hit){ /* 空壳只回名字：本地缓存命中就补字节 */
+  if(hit&&selectedFileName===name&&!selectedFile){selectedFile=hit;$('btnEnterGame').disabled=false;
+   toast('已用本地缓存「'+name+'」（'+XYFastLoad.fmtBytes(hit.size)+'），点进入游戏');prefetchRom(name,hit);}
+ });
+}
 function handlePicked(name,file){
  if(name&&PLUGIN_EXT.test(name)&&!/\.zip$/i.test(name)){toast('这是插件文件，请去「插件」页导入');return}
  if(name&&!GAME_EXT.test(name)){toast('这里只收游戏文件（.gba/.gbc/.gb/.zip/.7z）');return}
- if(name){selectedFileName=name;selectedFile=file||null;lastStartError='';$('fileNameDisplay').textContent=name;$('btnEnterGame').disabled=false;$('obFileName').textContent=name;
-  /* 非关键渲染出错不能丢掉已选文件、不能让进入按钮失效（6.0） */
-  try{upsertEntry(name,file?file.size:0)}catch(e){}
+ var gen=++pickedGen;
+ if(name&&typeof file==='string'){ /* 空壳 v3 令牌：先禁用进入按钮，取到字节组装 File 后才放行 */
+  selectedFileName=name;selectedFile=null;lastStartError='';
+  $('fileNameDisplay').textContent=name;$('btnEnterGame').disabled=true;$('obFileName').textContent=name;
   try{applySettings()}catch(e){}
   try{renderGameProfile()}catch(e){}
-  try{schedulePreload()}catch(e){}
-  try{prefetchRom(name,file)}catch(e){} /* 6.1：选完立刻并行预读，进游戏只剩写FS+loadGame */
-  if(!file)tryRomCache(name,0).then(function(hit){ /* 空壳只回名字：本地缓存命中就补字节 */
-   if(hit&&selectedFileName===name&&!selectedFile){selectedFile=hit;$('btnEnterGame').disabled=false;
-    toast('已用本地缓存「'+name+'」（'+XYFastLoad.fmtBytes(hit.size)+'），点进入游戏');prefetchRom(name,hit);}
-  });}
+  try{schedulePreload()}catch(e){} /* 取字节与内核预加载并行，进游戏不串行等 */
+  if(!file){var emptyMsg='读取游戏文件失败：空壳没给文件令牌，「'+name+'」没拿到字节，请重新选文件';
+   $('fileNameDisplay').textContent=emptyMsg;toast(emptyMsg);return}
+  toast('正在读取「'+name+'」…');
+  Promise.resolve().then(function(){return fetch('https://appassets.androidplatform.net/picked/'+file)})
+  .then(function(r){
+   if(!r||!r.ok)throw new Error('空壳返回 '+(r?r.status:'无响应'));
+   return r.blob();
+  }).then(function(blob){
+   if(gen!==pickedGen||selectedFileName!==name)return; /* 已改选/取消，旧令牌结果丢弃 */
+   if(!blob||!blob.size)throw new Error('文件是空的');
+   var pickedFile;
+   try{pickedFile=new File([blob],name,{type:blob.type||'application/octet-stream'})}
+   catch(e){pickedFile=blob;try{Object.defineProperty(pickedFile,'name',{value:name})}catch(_){}}
+   applyPickedFile(name,pickedFile);
+   toast('已读取「'+name+'」'+(typeof XYFastLoad!=='undefined'?'（'+XYFastLoad.fmtBytes(pickedFile.size)+'）':'')+'，点进入游戏');
+  }).catch(function(e){
+   if(gen!==pickedGen)return;
+   selectedFile=null;$('btnEnterGame').disabled=true;
+   var msg='读取游戏文件失败：「'+name+'」没拿到字节（'+(e&&e.message?e.message:e)+'），请重新选文件';
+   $('fileNameDisplay').textContent=msg;toast(msg); /* 失败明说，不假装已选好、不进黑屏页 */
+  });
+  return;
+ }
+ if(name)applyPickedFile(name,file);
  else{selectedFileName=null;selectedFile=null;$('fileNameDisplay').textContent='还没选文件';$('btnEnterGame').disabled=true;try{applySettings()}catch(e){}try{renderGameProfile()}catch(e){}}
 }
 window.onFilePicked=handlePicked;
+/*PICKED-END*/
 window.onPluginUpdated=function(v){var t=$('updateTip');t.classList.remove('hidden');t.textContent='插件已更新到 '+v};
 
 /* ===== 旧核心载入块（暂留 app.js，后续拆分顺序见 docs/26） ===== */
@@ -1490,7 +1528,7 @@ function init(){
  loadSettings();applySettings();renderPlugins();renderOb();
  try{schedulePreload()}catch(e){} /* 6.1：开应用就预编译/预加载内核 */
  try{refreshRomCacheInfo()}catch(e){}
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion()  :'6.2预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion()  :'6.3预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  /* 首页搜索常驻：实时过滤只影响首页网格，不动插件页列表 */
