@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="mgba.js">
+<link rel="preload" href="mgba.wasm" as="fetch" type="application/wasm" crossorigin>
 <title>星夜掌机</title>
 </head>
 <body data-theme="classic-gray" data-keysize="medium" data-orient="portrait">
@@ -139,7 +141,9 @@
     <p class="note center">支持 .gba/.gbc/.gb，也支持装着游戏的 .zip（自动取出里面的游戏，exe 补丁会忽略）；导入插件请去「插件」页</p>
     <input type="file" id="fileInput" accept=".gba,.gbc,.gb,.zip,.7z,application/zip" hidden>
     <div id="fileNameDisplay" class="file-box">还没选文件</div>
-    <button id="btnEnterGame" class="big-btn" disabled>进入游戏页</button><h3>游戏库</h3>
+    <button id="btnEnterGame" class="big-btn" disabled>进入游戏页</button>
+    <p class="note center" id="romCacheInfo">本地游戏缓存：读取中…（只存你手动选过的，不扫手机）</p>
+    <button id="btnClearRomCache" class="ghost-btn wide" disabled>清除本地游戏缓存</button><h3>游戏库</h3>
     <div class="lib-toolbar">
       <div class="lib-search"><input id="libSearch" class="text-input" type="search" placeholder="搜索游戏名或文件名"><button id="btnLibSearchClear" class="mini-btn lib-act">清除</button></div>
       <div class="opt-grid lib-sorts">
@@ -305,6 +309,7 @@
 <script src="xy-library.js"></script>
 <script src="xy-input.js"></script>
 <script src="xy-display.js"></script>
+<script src="xy-fastload.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
