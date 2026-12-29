@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=28,CURRENT_NAME='6.6';
+var CURRENT_CODE=29,CURRENT_NAME='6.7';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var UI_THEMES=[['ios','苹果 iOS 风','浅底白卡 · 大标题 · 软阴影'],['material','谷歌 Material 3 风','大圆角 · 色调卡片 · 椭圆选中'],['fluent','微软 Fluent 2 风','白底细边框 · 信息排布密'],['carbon','IBM Carbon 风','灰白直角 · 细线列表 · 蓝竖条']];
 var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 会议定版序：现代极简<星夜黑<横屏<透明壳；风格只管颜色字体圆角材质，造型只管边框按键外观纹理，共用布局几何热区 */
@@ -1625,7 +1625,7 @@ function init(){
  loadSettings();applySettings();renderPlugins();renderOb();
  try{schedulePreload()}catch(e){} /* 6.1：开应用就预编译/预加载内核 */
  try{refreshRomCacheInfo()}catch(e){}
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion()   :'6.6预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion()   :'6.7预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  /* 首页搜索常驻：实时过滤只影响首页网格，不动插件页列表 */
