@@ -290,3 +290,19 @@ body[data-orient="landscape"] .game-menu button{padding:7px 8px;font-size:14px;l
 body[data-orient="landscape"] .slot-row{padding:3px 2px}
 body[data-orient="landscape"] .slot-row span{font-size:13px}
 body[data-orient="landscape"] .slot-row button{padding:4px 2px;font-size:11px;line-height:1.25}
+
+/* 6.2 首页：搜索常驻 + 最近插件双列小卡（主题变量沿用，四主题共用） */
+#searchBox{margin:2px 0 12px}
+#searchBox input{min-height:48px}
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.home-card{flex-direction:column;align-items:stretch;gap:8px;margin:0;padding:13px;min-height:132px;min-width:0;border-radius:16px}
+.home-card:active{opacity:.88}
+.home-card-top{display:flex;align-items:center;gap:9px;min-width:0}
+.home-card-top b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-ico{width:38px;height:38px;flex:0 0 38px;border-radius:11px;font-size:18px}
+.home-desc{margin:0;color:var(--sub);font-size:13px;line-height:1.5;min-height:39px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.home-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto;min-width:0}
+.home-ver{color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-meta .badge{flex:none}
+.home-empty{grid-column:1/-1;text-align:center;padding:8px 0}
+.home-empty .ghost-btn{min-height:48px}

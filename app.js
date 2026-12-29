@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=23,CURRENT_NAME='6.1';
+var CURRENT_CODE=24,CURRENT_NAME='6.2';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
@@ -18,7 +18,7 @@ var inputState=XYInput.createState(),emuSent=new Set(),turboStart={A:null,B:null
 var emu=null,emuStarting=false,startingGen=0,coreHasGame=false,lastStartError='',ffOn=false,gameRunning=false;
 var pages={};['onboarding','home','plugins','settings','gba-settings','pick','game','cheats','memory'].forEach(function(n){pages[n]=$('page-'+n)});
 
-/* ===== 编排层 app.js：DOM/settings存储/emu出口/事件绑定。纯逻辑在 xy-library/xy-input/xy-display.js，模块不读 settings/localStorage/emu ===== */
+/* ===== 编排层 app.js：DOM/settings存储/emu出口/事件绑定。纯逻辑在 xy-library/xy-input/xy-display/xy-fastload/xy-home.js，模块不读 settings/localStorage/emu ===== */
 function getSetting(k,d){try{if(hasShell&&Shell.getSetting)return Shell.getSetting(k,d)||d;var v=localStorage.getItem('xy.'+k);return v===null?d:v}catch(e){return d}}
 function setSetting(k,v){try{if(hasShell&&Shell.setSetting)Shell.setSetting(k,String(v));else localStorage.setItem('xy.'+k,String(v))}catch(e){}}
 function toast(msg){var t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.add('hidden')},2200)}
@@ -273,10 +273,15 @@ function goBack(fallback){
  switchPage(fallback);
 }
 
-/* 插件列表：Shell 只读状态，装卸走空壳管理页（接口§13） */
+/* 插件列表：真插件目录（xy-home.js）打底，Shell 只读状态覆盖，装卸走空壳管理页（接口§13） */
+function shellPluginList(){
+ if(hasShell&&Shell.listPlugins){try{var d=JSON.parse(Shell.listPlugins());if(Array.isArray(d))return d}catch(e){}}
+ return null;
+}
 function pluginData(){
- if(hasShell&&Shell.listPlugins){try{var d=JSON.parse(Shell.listPlugins());if(Array.isArray(d)&&d.length)return d}catch(e){}}
- return [{id:'gba-frontend',name:'GBA 前端',description:'横竖屏掌机前端 · 1989 造型',versionName:hasShell?Shell.pluginVersion()  :'6.1',installed:true,enabled:true,current:true,hasUpdate:false}];
+ var list=XYHome.mergePlugins(shellPluginList());
+ if(hasShell&&Shell.pluginVersion){try{var v=Shell.pluginVersion();list.forEach(function(p){if(p.id==='gba-frontend'&&v)p.versionName=String(v)})}catch(e){}}
+ return list;
 }
 function statusBadge(p){
  if(p.hasUpdate)return '<span class="badge up">有更新</span>';
@@ -284,25 +289,51 @@ function statusBadge(p){
  if(p.enabled===false)return '<span class="badge off">已停用</span>';
  return '<span class="badge">'+(p.current?'当前 · 已启用':'已启用')+'</span>';
 }
-function cardHTML(p,actions){
- return '<div class="plugin-card" data-id="'+p.id+'"><div class="plugin-ico">✦</div><div><b>'+p.name+'</b> '+statusBadge(p)+
- '<p>'+(p.description||'')+'</p><p>版本 '+(p.versionName||'-')+'</p></div>'+(actions||'')+'</div>';
+function cardHTML(p,actions,compact){
+ if(compact)return '<div class="plugin-card home-card" data-id="'+esc(p.id)+'" role="button" aria-label="'+esc(p.name)+'">'+
+  '<div class="home-card-top"><div class="plugin-ico home-ico">'+esc(p.icon||'✦')+'</div><b>'+esc(p.name)+'</b></div>'+
+  '<p class="home-desc">'+esc(p.description||'')+'</p>'+
+  '<div class="home-meta"><span class="home-ver">'+esc(p.versionName||'-')+'</span>'+statusBadge(p)+'</div></div>';
+ return '<div class="plugin-card" data-id="'+esc(p.id)+'"><div class="plugin-ico">'+esc(p.icon||'✦')+'</div><div><b>'+esc(p.name)+'</b> '+statusBadge(p)+
+ '<p>'+esc(p.description||'')+'</p><p>版本 '+esc(p.versionName||'-')+'</p></div>'+(actions||'')+'</div>';
 }
-function renderPlugins(filter){
- var list=pluginData();
- var recent=list.filter(function(p){return !filter||(p.name+p.id).toLowerCase().indexOf(filter.toLowerCase())>=0});
- $('recentList').innerHTML=recent.length?recent.map(function(p){return cardHTML(p)}).join(''):'<p class="note">没找到这个插件</p>';
+/* 首页最近使用：存 getSetting('home.lastUsed')（本地即 localStorage xy.home.lastUsed），只记点卡时间 */
+var homeQuery='';
+function loadHomeLastUsed(){try{return XYHome.sanitizeLastUsed(JSON.parse(getSetting('home.lastUsed','')))}catch(e){return{}}}
+function renderHome(){
+ var list=XYHome.sortRecent(XYHome.filterPlugins(pluginData(),homeQuery),loadHomeLastUsed());
+ var box=$('recentList');
+ if(!list.length){
+  box.innerHTML='<div class="home-empty"><p class="note">没找到「'+esc(homeQuery)+'」，换个词试试。</p>'+
+   '<button id="btnClearHomeSearch" class="ghost-btn wide">清除搜索</button></div>';
+  $('btnClearHomeSearch').onclick=function(){homeQuery='';$('searchInput').value='';renderHome();$('searchInput').focus()};
+  return;
+ }
+ box.innerHTML=list.map(function(p){return cardHTML(p,null,true)}).join('');
+ box.querySelectorAll('.home-card').forEach(function(c){
+  c.onclick=function(){
+   var p=list.filter(function(x){return x.id===c.dataset.id})[0]||{id:c.dataset.id};
+   setSetting('home.lastUsed',JSON.stringify(XYHome.touchLastUsed(loadHomeLastUsed(),p.id)));
+   var entry=XYHome.entryFor(p);
+   if(entry==='plugins'){renderPluginPage();toast(p.installed?'在插件页管理这个插件':'还没装，去插件页看怎么装')}
+   switchPage(entry);
+  };
+ });
+}
+/* 插件页已装列表：原大卡+微调/设置/装卸按钮；只列已装/当前/空壳报过的，目录里未装的不冒充已装 */
+function renderPluginPage(){
+ var list=pluginData().filter(function(p){return p.installed||p.current||p.fromShell});
  $('pluginList').innerHTML=list.map(function(p){
   var acts='<div class="card-actions"><button class="mini-btn" data-act="tune">微调</button><button class="mini-btn" data-act="gba-settings">设置</button>'+
    (p.installed?'<button class="mini-btn" data-act="toggle">'+(p.enabled===false?'启用':'停用')+'</button><button class="mini-btn" data-act="uninstall">卸载</button>'
                :'<button class="mini-btn" data-act="install">安装</button>')+'</div>';
   return cardHTML(p,acts);
  }).join('');
- document.querySelectorAll('#recentList .plugin-card').forEach(function(c){c.onclick=function(){switchPage('pick')}});
  document.querySelectorAll('#pluginList .mini-btn').forEach(function(b){
   b.onclick=function(ev){ev.stopPropagation();if(b.dataset.act==='tune')openTune();else if(b.dataset.act==='gba-settings'){gbaSetFrom='plugins';switchPage('gba-settings')}else toast('装卸停用请长按应用图标走空壳管理页，这里只看状态')};
  });
 }
+function renderPlugins(){renderHome();renderPluginPage()}
 
 /* 空壳仓桥回调（接口§15）：addRepo/checkUpdate 共用 onShellCallback */
 var shellCallbacks={},shellCbSeq=0;
@@ -1456,15 +1487,14 @@ function memDoFreezeAdd(){
 /*MEMORY-END*/
 
 function init(){
- loadSettings();applySettings();renderPlugins('');renderOb();
+ loadSettings();applySettings();renderPlugins();renderOb();
  try{schedulePreload()}catch(e){} /* 6.1：开应用就预编译/预加载内核 */
  try{refreshRomCacheInfo()}catch(e){}
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion()  :'6.1预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion()  :'6.2预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
- $('btnSearch').onclick=function(){$('searchBox').classList.toggle('hidden');if(!$('searchBox').classList.contains('hidden'))$('searchInput').focus()};
- $('searchInput').addEventListener('input',function(e){renderPlugins(e.target.value.trim())});
- $('btnStartPick').onclick=function(){switchPage('pick')};
+ /* 首页搜索常驻：实时过滤只影响首页网格，不动插件页列表 */
+ $('searchInput').addEventListener('input',function(e){homeQuery=e.target.value.trim();renderHome()});
  $('btnCheckUpdate').onclick=checkPluginUpdate;
  renderSubs();
  $('btnGbaSetBack').onclick=function(){switchPage(gbaSetFrom);if(gbaSetFrom==='game')resumeEmu()};
@@ -1595,17 +1625,17 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 }
 /*BOOT-GUARD-BEGIN*/
-/* 6.0 模块加载顺序护栏：三模块必须先于 app.js（index.html 已按序），
+/* 6.0 模块加载顺序护栏：各模块必须先于 app.js（index.html 已按序），
    预览合并/内联若把顺序弄反，这里等模块到齐再启动，绝不因 XYInput 未定义整页静默死掉；
    等不到就把原因写到画面上并给刷新重试，不留黑屏猜谜。 */
 (function xyBoot(){
  var tries=0;
- function ready(){return !!(window.XYLibrary&&window.XYInput&&window.XYDisplay&&window.XYFastLoad)}
+ function ready(){return !!(window.XYLibrary&&window.XYInput&&window.XYDisplay&&window.XYFastLoad&&window.XYHome)}
  function go(){
   if(ready()){xyMain();return}
   if(++tries>50){
    var d=document.getElementById('keyDisplay');
-   if(d){d.textContent='模块没加载全（游戏库/按键/画面/快速载入），请刷新重试';d.style.fontSize='17px';d.style.color='#f5c95c'}
+   if(d){d.textContent='模块没加载全（游戏库/按键/画面/快速载入/首页目录），请刷新重试';d.style.fontSize='17px';d.style.color='#f5c95c'}
    var st=document.getElementById('gameStatus');if(st)st.textContent='启动失败：模块加载顺序不对或文件缺失';
    var b=document.getElementById('btnRetryGame');
    if(b){b.classList.remove('hidden');b.textContent='刷新重试';b.onclick=function(){location.reload()}}

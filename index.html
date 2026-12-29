@@ -36,16 +36,12 @@
   <div class="wrap">
     <header class="topbar">
       <div class="brand"><span class="moon sm"></span><span class="tstar2">✦</span><b>星夜掌机</b></div>
-      <button id="btnSearch" class="icon-btn" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>搜索</button>
     </header>
-    <div id="searchBox" class="hidden"><input id="searchInput" type="search" placeholder="搜索插件"></div>
+    <div id="searchBox"><input id="searchInput" type="search" placeholder="搜索插件"></div>
     <div id="updateTip" class="hidden"></div>
     <div class="ver-row">插件 <span id="pluginVersion">-</span> · 空壳 <span id="shellVersion">-</span></div>
     <h3 class="sec">最近插件</h3>
-    <div id="recentList"></div>
-    <h3 class="sec">快捷</h3>
-    <button id="btnStartPick" class="big-btn">选游戏</button>
-    <p class="note center">手动选一个游戏文件，只显示名字，不扫描手机</p>
+    <div id="recentList" class="home-grid"></div>
   </div>
 </div>
 
@@ -305,11 +301,12 @@
   </div>
 </div>
 <div id="toast" class="hidden"></div>
-<!-- 模块顺序不可换：游戏库 → 按键 → 画面 → 编排（app.js 启动时依赖前三者，6.0 另有乱序等待护栏） -->
+<!-- 模块顺序不可换：游戏库 → 按键 → 画面 → 快速载入 → 首页目录 → 编排（app.js 启动时依赖前五者，6.0 另有乱序等待护栏） -->
 <script src="xy-library.js"></script>
 <script src="xy-input.js"></script>
 <script src="xy-display.js"></script>
 <script src="xy-fastload.js"></script>
+<script src="xy-home.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
