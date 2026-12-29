@@ -1,10 +1,10 @@
 {
-  "versionCode": 29,
-  "versionName": "6.7",
+  "versionCode": 31,
+  "versionName": "6.9",
   "files": {
     "index.html": "9cbe62ef9dd8d1d40ba27c385b13a770569f7143e43b1d871ee94e9cdc4d14ff",
-    "style.css": "2170a951d108c2e14a41d3078fc1c4187654b5cdcfa858685f4c81149726a546",
-    "app.js": "81d3d5e66d57094cb25f19e47146b7a47f749d20f185176ce914ef1deb032f25",
+    "style.css": "da157675a65e3397633289de103d5d2e5194e02dde719358f63a9cd057f8330a",
+    "app.js": "76f8d44d46bac33065b95bd0e206583d3a5588b9db232e38ebb2b6b0b9ea0f1b",
     "xy-library.js": "9ed25d8179ffcc935033e619ab88da26bd08f2e439525af6fa96a9116a8c2744",
     "xy-input.js": "629ee016fdf615f4eac64caf8fbc4c85cf5cf9d3ce7196490b8308c3b2236633",
     "xy-display.js": "0e09e5c5420585bb907a54abdfb1b439cfd955430317eb9f4a86ebc40d213149",
@@ -12,6 +12,10 @@
     "xy-home.js": "c84b44a628c512fe472406fd4d9d69371f327509e9aa337e28649030cb989414",
     "mgba.js": "18a379a8a316c58fff601253673862d3c9015adb5adc318e2b395c7cc7ec6c0c",
     "mgba.wasm": "bed02835f672a48b8be59f4e4cd65594109f2b54f30100539c6fd12c022d4bf9",
-    "LICENSE-MPL-2.0.txt": "d5e8ad39be4178a9677059b92c8c6657932b03a876701eb645da4f8430527a8a"
+    "LICENSE-MPL-2.0.txt": "d5e8ad39be4178a9677059b92c8c6657932b03a876701eb645da4f8430527a8a",
+    "clear-body.jpg": "59d4b1db6192a226c21654186db5864ebc45d2dd52af3fe4b70f2964a3991768",
+    "modern-body.jpg": "90751712eeb215e0cc37551daf1421a1382d992da5a888d404f74483c6c2162a",
+    "starnight-body.jpg": "45006fcee719d614c5659625cc4403405717c067b24b09fe5b58696beffb6aef",
+    "landscape-body.jpg": "6db9cff470b9e7a5fe470a06b722ab06129d42b856fdd5b08a2e897423440a16"
   }
 }

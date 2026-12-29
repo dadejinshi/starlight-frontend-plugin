@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=29,CURRENT_NAME='6.7';
+var CURRENT_CODE=31,CURRENT_NAME='6.9';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
 var UI_THEMES=[['ios','苹果 iOS 风','浅底白卡 · 大标题 · 软阴影'],['material','谷歌 Material 3 风','大圆角 · 色调卡片 · 椭圆选中'],['fluent','微软 Fluent 2 风','白底细边框 · 信息排布密'],['carbon','IBM Carbon 风','灰白直角 · 细线列表 · 蓝竖条']];
 var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 会议定版序：现代极简<星夜黑<横屏<透明壳；风格只管颜色字体圆角材质，造型只管边框按键外观纹理，共用布局几何热区 */
@@ -858,6 +858,9 @@ function refreshRomCacheInfo(){
  }).catch(function(){});
 }
 var frameCount=0,frameWatchTimer=null,framePollTimer=null,watchdogTrippedGen=0,frameProbeCanvas=null,firstFrameAt=0,startTimingRef=null;
+/* 6.9 双条件分开记：frameCount=内核帧回调(判活)，litSeen/probe* =canvas亮像素探针(只诊断渲染) */
+var litSeen=false,probeAttempts=0,probeLitCount=0,lastProbeRatio=0,lastProbeErr='',savePresetNote='';
+function diagStr(){var c=$('emuCanvas');return 'frameCount='+frameCount+' 探针='+(litSeen?'亮':'黑')+'('+probeLitCount+'/'+probeAttempts+',亮比'+lastProbeRatio.toFixed(3)+(lastProbeErr?',探针错:'+lastProbeErr:'')+') canvas='+(c?c.width+'x'+c.height:'无')+(savePresetNote?' '+savePresetNote:'')}
 function yieldFrame(){return new Promise(function(r){requestAnimationFrame(function(){setTimeout(r,0)})})}
 function ensureRomMemfs(mod){try{mod.FS.mkdir('/rom')}catch(e){}try{mod.FS.mount(mod.FS.filesystems.MEMFS,{},'/rom')}catch(e){}}
 /* 同步分片写：不再每片 yield 一帧+刷进度（32MB 原来白等 8 帧）；纯 memcpy，写完立刻 loadGame */
@@ -880,57 +883,94 @@ function noteFrame(mod,gen){
   startTimingRef.firstFrameMs=Math.round(firstFrameAt-startTimingRef.tStart);
   window.__xyLoadTiming=startTimingRef;}}
  frameCount++;
+ /* 探针在帧回调内同步读：WebGL未开preserveDrawingBuffer时合成后缓冲会被清，
+    只有帧刚画完这一刻读得到；探针只诊断渲染，判活以帧回调为准 */
+ if(!litSeen&&(frameCount===1||frameCount%30===0))probeCanvas();
+ if(litSeen&&watchdogTrippedGen!==gen){clearTimeout(frameWatchTimer);frameWatchTimer=null;hideRetry();return}
  if(frameCount>1&&watchdogTrippedGen!==gen&&$('btnRetryGame').classList.contains('hidden'))return;
- clearTimeout(frameWatchTimer);frameWatchTimer=null;
- if(watchdogTrippedGen===gen){
-  /* 5.6:看门狗误报后只要再有帧/画面,立刻撤重试并恢复,绝不让按钮压住已出画面的游戏 */
+ if(watchdogTrippedGen===gen&&litSeen){
+  /* 看门狗误报后画面真亮了才撤重试并恢复；只有帧没亮像素不撤，留诊断 */
   watchdogTrippedGen=0;gameRunning=true;lastStartError='';
   $('screenSlot').classList.add('running');hideRetry();
   if(currentPage==='game'&&$('gameMenu').classList.contains('hidden')&&!document.hidden){emuPaused=false;try{mod.resumeGame()}catch(e){}}
   else emuPaused=true;
   setStatus('运行中 · 按任意键');
- }else hideRetry();
+ }
 }
-function canvasHasVisibleFrame(){
+function noteLit(mod,gen){
+ if(gen!==startGen||!litSeen)return;
+ clearTimeout(frameWatchTimer);frameWatchTimer=null;
+ if(watchdogTrippedGen===gen){watchdogTrippedGen=0;gameRunning=true;lastStartError='';
+  $('screenSlot').classList.add('running');
+  if(currentPage==='game'&&$('gameMenu').classList.contains('hidden')&&!document.hidden){emuPaused=false;try{mod.resumeGame()}catch(e){}}else emuPaused=true;
+  setStatus('运行中 · 按任意键');}
+ hideRetry();
+}
+function probeCanvas(){
+ probeAttempts++;
  try{
-  var c=$('emuCanvas');if(!c||!c.width||!c.height)return false;
+  var c=$('emuCanvas');if(!c||!c.width||!c.height){lastProbeErr='canvas无尺寸';return false}
   if(!frameProbeCanvas){frameProbeCanvas=document.createElement('canvas');frameProbeCanvas.width=60;frameProbeCanvas.height=40}
-  var ctx=frameProbeCanvas.getContext('2d',{willReadFrequently:true});if(!ctx)return false;
+  var ctx=frameProbeCanvas.getContext('2d',{willReadFrequently:true});if(!ctx){lastProbeErr='探针ctx空';return false}
   ctx.clearRect(0,0,60,40);ctx.drawImage(c,0,0,60,40);
   var d=ctx.getImageData(0,0,60,40).data,lit=0,total=0;
   for(var i=0;i<d.length;i+=16){total++;if(d[i+3]>16&&(d[i]>24||d[i+1]>24||d[i+2]>24))lit++}
-  return total>0&&lit/total>0.02;
- }catch(e){return false}
+  lastProbeRatio=total?lit/total:0;lastProbeErr='';
+  if(lastProbeRatio>0.02){litSeen=true;probeLitCount++;return true}
+  return false;
+ }catch(e){lastProbeErr=String(e&&e.message||e).slice(0,60);return false}
 }
+function canvasHasVisibleFrame(){return litSeen||probeCanvas()}
 function armFrameWatch(mod,gen,bytesLen){
- frameCount=0;watchdogTrippedGen=0;
+ frameCount=0;watchdogTrippedGen=0;litSeen=false;probeAttempts=0;probeLitCount=0;lastProbeRatio=0;lastProbeErr='';
  clearTimeout(frameWatchTimer);clearInterval(framePollTimer);
  /* 必须在 loadGame 成功后注册:载入前注册会被核心重置,画面已出但计数仍为0而误报(魂金实证) */
  try{mod.addCoreCallbacks({
   videoFrameStartedCallback:function(){noteFrame(mod,gen)},
   videoFrameEndedCallback:function(){noteFrame(mod,gen)},
-  coreCrashedCallback:function(){if(gen===startGen)setStatus('内核崩溃：这个大包可能超出当前开源内核支持，点菜单退出换游戏')}})}catch(e){}
+  coreCrashedCallback:function(){if(gen===startGen)setStatus('内核崩溃：这个大包可能超出当前开源内核支持，点菜单退出换游戏 · '+diagStr())}})}catch(e){}
  var polls=0;
  framePollTimer=setInterval(function(){
   polls++;
-  if(gen!==startGen||polls>40){clearInterval(framePollTimer);framePollTimer=null;return}
-  if(canvasHasVisibleFrame()){noteFrame(mod,gen);clearInterval(framePollTimer);framePollTimer=null}
+  if(gen!==startGen||polls>60){clearInterval(framePollTimer);framePollTimer=null;return}
+  if(probeCanvas()){noteLit(mod,gen);clearInterval(framePollTimer);framePollTimer=null}
  },500);
  frameWatchTimer=setTimeout(function(){
-  if(gen!==startGen||!gameRunning||frameCount>0)return;
-  if(canvasHasVisibleFrame()){noteFrame(mod,gen);return}
-  watchdogTrippedGen=gen;try{mod.pauseGame()}catch(e){}
-  failStart('卡住检测：'+Math.round(bytesLen/1048576)+'MB大包10秒无画面。GBA上限32MB，若为64MB扩容包需celio类银行切换内核；点重试','retry');
-  /* 误报兜底:暂停后画面若已在屏上,轮询探到立刻自动隐藏重试并恢复 */
+  if(gen!==startGen||!gameRunning)return;
+  if(litSeen||probeCanvas()){noteLit(mod,gen);return}
+  watchdogTrippedGen=gen;
+  if(frameCount>0){
+   /* 双条件分开判：有帧=内核在跑，持续全黑=画面没渲染出来，不暂停留 late 探针自动恢复 */
+   failStart('内核在跑但画面没渲染：10秒有帧回调但canvas持续全黑。点重试启动；仍黑把这行发我：'+diagStr(),'retry');
+  }else{
+   try{mod.pauseGame()}catch(e){}
+   failStart('卡住检测：'+Math.round(bytesLen/1048576)+'MB大包10秒无画面无帧回调。GBA上限32MB，若为64MB扩容包需celio类银行切换内核；点重试。'+diagStr(),'retry');
+  }
   if(!framePollTimer){
    var latePolls=0;
    framePollTimer=setInterval(function(){
     latePolls++;
-    if(gen!==startGen||watchdogTrippedGen!==gen||latePolls>20){clearInterval(framePollTimer);framePollTimer=null;return}
-    if(canvasHasVisibleFrame()){noteFrame(mod,gen);clearInterval(framePollTimer);framePollTimer=null}
+    if(gen!==startGen||watchdogTrippedGen!==gen||latePolls>40){clearInterval(framePollTimer);framePollTimer=null;return}
+    if(probeCanvas()){noteLit(mod,gen);clearInterval(framePollTimer);framePollTimer=null}
    },500);
   }
  },10000);
+}
+/* 6.9 魂金/绿宝石改版预置：需 Flash128K+RTC。当前 mgba-wasm 未暴露存档类型/RTC override 接口
+   (已查 mgba.js 导出无 setSaveTypeOverride/setOverride 类方法)，有接口才设、没有明说不假装 */
+function applySavePreset(mod,name){
+ savePresetNote='';
+ if(!/魂金|心金|绿宝石|emerald|heartgold|soulsilver/i.test(name||''))return;
+ var cands=['setSaveTypeOverride','setOverride','setCoreOverride','overrideSaveType'];
+ for(var i=0;i<cands.length;i++){
+  if(mod&&typeof mod[cands[i]]==='function'){
+   try{mod[cands[i]]({saveType:'flash128k',rtc:true});savePresetNote='存档预置:Flash128K+RTC已设('+cands[i]+')';}
+   catch(e){savePresetNote='存档预置:接口'+cands[i]+'调用失败:'+String(e&&e.message||e).slice(0,40)}
+   window.__xySavePreset=savePresetNote;return;
+  }
+ }
+ savePresetNote='存档预置:Flash128K+RTC未设(内核未暴露override接口,靠内核自动识别)';
+ window.__xySavePreset=savePresetNote;
 }
 function startGame(){
  if(!selectedFile){ /* 只回名字、拿不到字节：明确提示重新选文件，不进黑屏猜谜 */
@@ -976,9 +1016,11 @@ function startGame(){
   try{mod.gameName='/rom/'+safe;mod.saveName='/data/saves/'+safe.replace(/\.[^.]+$/,'')+'.sav'}catch(e){}
   coreHasGame=true;gameRunning=true;emuPaused=false;lastStartError='';ffOn=false;if(startingGen===gen)emuStarting=false;
   $('screenSlot').classList.add('running');hideRetry();emuSent.clear();
+  applySavePreset(mod,payload.name);
   armFrameWatch(mod,gen,bytesLen); /* 必须在 loadGame 后注册（魂金实证） */
+  try{mod.resumeGame()}catch(e){} /* 6.9 loadGame后强制resume一次，防核心停在暂停态黑屏 */
   timing.totalMs=Math.round(nowMs()-tStart);window.__xyLoadTiming=timing;
-  setStatus('运行中 · 按任意键');
+  setStatus('运行中 · 按任意键'+(savePresetNote?' · '+savePresetNote:''));
   showTransient('载入用时 '+(timing.totalMs/1000).toFixed(2)+' 秒'+(timing.cached?'（内核预加载命中）':''),1800);
   /* 首帧后才做的事：音频恢复/音量、画面校验、ROM 落本地缓存——全不挡首帧 */
   var defer=function(){
@@ -1625,7 +1667,7 @@ function init(){
  loadSettings();applySettings();renderPlugins();renderOb();
  try{schedulePreload()}catch(e){} /* 6.1：开应用就预编译/预加载内核 */
  try{refreshRomCacheInfo()}catch(e){}
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion()   :'6.7预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion()   :'6.9预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  /* 首页搜索常驻：实时过滤只影响首页网格，不动插件页列表 */

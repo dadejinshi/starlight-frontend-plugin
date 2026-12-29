@@ -509,3 +509,27 @@ body[data-body-style="modern"] .ab-btn{box-shadow:0 7px 0 #30363f,inset 0 3px 6p
 body[data-body-style="starnight"] .ab-btn{box-shadow:inset 0 0 0 2px #9a855c,inset 0 3px 7px #ffffff2a,inset 0 -8px 14px #000,0 9px 20px #000d}
 body[data-body-style="clear"] .body-frame{box-shadow:inset 0 0 0 3px #ffffff99,inset 0 8px 22px #ffffffaa,inset 0 -14px 28px #2c5c3d44,inset 5px 0 12px #ffffff66,0 24px 48px #0009}
 body[data-body-style="landscape"] .body-frame{background:repeating-linear-gradient(90deg,#ffffff08 0 1px,transparent 1px 5px),linear-gradient(160deg,#404042,#2a2a2c 55%,#1d1d1f)}
+
+/* 6.8 透明壳照原图重做：SVG机身底图(PCB/电池/排线/螺丝/亚克力) */
+body[data-body-style="clear"] .body-frame{background:url(clear-body.svg) center/100% 100% no-repeat;border-radius:38px;box-shadow:inset 0 0 0 2px #ffffffcc,inset 0 10px 24px #ffffff88,inset 0 -14px 28px #2c5c3d33,0 24px 48px #0009}
+body[data-body-style="clear"] .body-frame:before,body[data-body-style="clear"] .body-frame:after{content:none;display:none}
+body[data-body-style="clear"] .top-logo{color:#4a4a44;z-index:4;text-shadow:0 1px 0 #fff}
+body[data-body-style="clear"] .screen-frame{background:#101216;border-radius:16px;box-shadow:inset 0 0 0 2px #2c2e33,0 4px 14px #0006;z-index:2}
+body[data-body-style="clear"] .chin-btn,body[data-body-style="clear"] .lr-btn,body[data-body-style="clear"] .sel-start-btn{background:linear-gradient(160deg,#ffffffb8,#ffffff66 55%,#ffffff40);color:#2f3a33;border:2px solid #5f7266;box-shadow:inset 0 2px 4px #ffffffee,inset 0 -5px 10px #355c4333,0 5px 12px #355c4344;backdrop-filter:blur(2px)}
+body[data-body-style="clear"] .ab-btn{background:radial-gradient(circle at 34% 28%,#ffffffdd,#ffffff88 55%,#ffffff55);color:#3c4a41;border:2.5px solid #5f7266;box-shadow:inset 0 0 0 5px #ffffff55,inset 0 -7px 13px #355c4333,0 10px 18px #355c4344}
+body[data-body-style="clear"] .cross-btn,body[data-body-style="clear"] .cross-center{background:linear-gradient(180deg,#4a4d52,#2c2e33);border:1px solid #ffffff66}
+body[data-body-style="clear"] .screw{display:none}
+body[data-orient="landscape"][data-body-style="clear"] .body-frame{background-size:cover}
+
+/* 6.8贴图版：原图机身贴图底+透明热区，CSS画作兜底 */
+body[data-body-style="clear"] .body-frame{background:url(clear-body.jpg) center/100% 100% no-repeat}
+body[data-body-style="modern"] .body-frame{background:url(modern-body.jpg) center/100% 100% no-repeat}
+body[data-body-style="starnight"] .body-frame{background:url(starnight-body.jpg) center/100% 100% no-repeat}
+body[data-orient="landscape"][data-body-style="landscape"] .body-frame{background:url(landscape-body.jpg) center/100% 100% no-repeat}
+body[data-body-style="clear"] .top-logo,body[data-body-style="modern"] .top-logo,body[data-body-style="starnight"] .top-logo,body[data-body-style="clear"] .speaker,body[data-body-style="modern"] .speaker,body[data-body-style="starnight"] .speaker,body[data-body-style="clear"] .model,body[data-body-style="modern"] .model,body[data-body-style="starnight"] .model{display:none}
+body[data-body-style="clear"] .screen-frame,body[data-body-style="modern"] .screen-frame,body[data-body-style="starnight"] .screen-frame{background:transparent;box-shadow:none}
+body[data-body-style="clear"] .chin-btn,body[data-body-style="modern"] .chin-btn,body[data-body-style="starnight"] .chin-btn,body[data-body-style="clear"] .lr-btn,body[data-body-style="modern"] .lr-btn,body[data-body-style="starnight"] .lr-btn,body[data-body-style="clear"] .ab-btn,body[data-body-style="modern"] .ab-btn,body[data-body-style="starnight"] .ab-btn,body[data-body-style="clear"] .sel-start-btn,body[data-body-style="modern"] .sel-start-btn,body[data-body-style="starnight"] .sel-start-btn{background:transparent;color:transparent;border:2px solid transparent;box-shadow:none;backdrop-filter:none}
+body[data-body-style="clear"] .chin-btn,body[data-body-style="clear"] .lr-btn,body[data-body-style="clear"] .ab-btn,body[data-body-style="clear"] .sel-start-btn{border-color:#5f726688}
+body[data-body-style="clear"] .cross-btn,body[data-body-style="modern"] .cross-btn,body[data-body-style="starnight"] .cross-btn,body[data-body-style="clear"] .cross-center,body[data-body-style="modern"] .cross-center,body[data-body-style="starnight"] .cross-center{background:transparent;color:transparent;border:0;box-shadow:none}
+body[data-body-style="clear"] .cross-center:after,body[data-body-style="modern"] .cross-center:after,body[data-body-style="starnight"] .cross-center:after{display:none}
+body[data-body-style="clear"] .on,body[data-body-style="modern"] .on,body[data-body-style="starnight"] .on{background:#ffffff55!important;box-shadow:inset 0 0 0 2px #ffffffaa!important}
