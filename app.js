@@ -4,19 +4,20 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=25,CURRENT_NAME='6.3';
+var CURRENT_CODE=27,CURRENT_NAME='6.5';
 var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
+var UI_THEMES=[['ios','苹果 iOS 风','浅底白卡 · 大标题 · 软阴影'],['material','谷歌 Material 3 风','大圆角 · 色调卡片 · 椭圆选中'],['fluent','微软 Fluent 2 风','白底细边框 · 信息排布密'],['carbon','IBM Carbon 风','灰白直角 · 细线列表 · 蓝竖条']];
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
 var UPDATES=[['auto','自动更新'],['wifi','仅 Wi-Fi'],['manual','手动检查']];
 var KEY_LABELS={UP:'上',DOWN:'下',LEFT:'左',RIGHT:'右',A:'A',B:'B',L:'L',R:'R',SELECT:'Select',START:'Start'};
 var CHIN={FAST_FORWARD:'快进',SAVE:'存档',LOAD:'读档',ROTATE:'横竖屏'};
 var TUNE_DEFAULTS={keyScale:'100',keyOpacity:'100',screenScale:'100',speedGear:'2',orientation:'portrait',showKeyHint:'1',keyVibrate:'0',turboA:'0',turboB:'0',turboPeriod:'6',screenFilter:'nearest',screenBrightness:'100',volume:'100',muted:'0'};
-var settings={theme:'classic-gray',orientation:'portrait',keySize:'medium',speedGear:'2',keyOpacity:'100',screenScale:'100',keyScale:'100',showKeyHint:'1',keyVibrate:'0',turboA:'0',turboB:'0',turboPeriod:'6',screenFilter:'nearest',screenBrightness:'100',volume:'100',muted:'0',updateMode:'auto',repoUrl:DEFAULT_REPO};
+var settings={theme:'classic-gray',uiTheme:'ios',orientation:'portrait',keySize:'medium',speedGear:'2',keyOpacity:'100',screenScale:'100',keyScale:'100',showKeyHint:'1',keyVibrate:'0',turboA:'0',turboB:'0',turboPeriod:'6',screenFilter:'nearest',screenBrightness:'100',volume:'100',muted:'0',updateMode:'auto',repoUrl:DEFAULT_REPO};
 var currentPage='home',gbaSetFrom='settings',selectedFileName=null,selectedFile=null,pressed=new Set(),chinTimer=null,lastShown='';
 var inputState=XYInput.createState(),emuSent=new Set(),turboStart={A:null,B:null},inputRaf=null,padConnected=false,padAxis={},padPrev={},currentOrient=null,suppressGbaRender=false;
 var emu=null,emuStarting=false,startingGen=0,coreHasGame=false,lastStartError='',ffOn=false,gameRunning=false;
-var pages={};['onboarding','home','plugins','settings','gba-settings','pick','game','cheats','memory'].forEach(function(n){pages[n]=$('page-'+n)});
+var pages={};['onboarding','home','plugins','settings','theme','gba-settings','pick','game','cheats','memory'].forEach(function(n){pages[n]=$('page-'+n)});
 
 /* ===== 编排层 app.js：DOM/settings存储/emu出口/事件绑定。纯逻辑在 xy-library/xy-input/xy-display/xy-fastload/xy-home.js，模块不读 settings/localStorage/emu ===== */
 function getSetting(k,d){try{if(hasShell&&Shell.getSetting)return Shell.getSetting(k,d)||d;var v=localStorage.getItem('xy.'+k);return v===null?d:v}catch(e){return d}}
@@ -26,6 +27,9 @@ function toast(msg){var t=$('toast');t.textContent=msg;t.classList.remove('hidde
 /*APPLY-BEGIN*/
 function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏差异 > 插件层 */
  document.body.dataset.theme=settings.theme;
+ if(UI_THEMES.every(function(t){return t[0]!==settings.uiTheme}))settings.uiTheme='ios';
+ document.body.dataset.uiTheme=settings.uiTheme;
+ renderUiThemes();
  var ks=+effectiveSetting('keyScale')||100;
  document.body.dataset.keysize=ks<=92?'small':ks>=108?'large':'medium';
  $('repoInput').value=settings.repoUrl;
@@ -39,6 +43,18 @@ function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏�
  if(typeof applyOrientation==='function')applyOrientation();
 }
 /*APPLY-END*/
+function renderUiThemes(){
+ var cur=UI_THEMES.filter(function(t){return t[0]===settings.uiTheme})[0]||UI_THEMES[0];
+ if($('uiThemeCur'))$('uiThemeCur').textContent=cur[1];
+ var box=$('uiThemeList');if(!box)return;box.innerHTML='';
+ UI_THEMES.forEach(function(t){
+  var b=document.createElement('button');b.type='button';
+  b.className='ui-theme-card'+(settings.uiTheme===t[0]?' on':'');
+  b.innerHTML='<span class="ui-theme-preview pv-'+t[0]+'"><i></i><i></i><i></i></span><span class="ui-theme-main"><b>'+t[1]+'</b><small>'+t[2]+'</small></span><span class="ui-theme-check">'+(settings.uiTheme===t[0]?'✓':'')+'</span>';
+  b.onclick=function(){settings.uiTheme=t[0];setSetting('uiTheme',t[0]);applySettings();toast('已切换到'+t[1])};
+  box.appendChild(b);
+ });
+}
 function renderOpts(box,opts,key,swatch){
  box.innerHTML='';
  opts.forEach(function(o){
@@ -266,7 +282,7 @@ function switchPage(name){
  if(name==='home'||name==='pick'){schedulePreload();try{refreshRomCacheInfo()}catch(e){}}
 }
 window.onShellBack=function(target){
- var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings','gba-settings':'gba-settings',cheats:'cheats',memory:'memory'};
+ var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings',theme:'theme','gba-settings':'gba-settings',cheats:'cheats',memory:'memory'};
  switchPage(map[target]||'home');
 };
 function goBack(fallback){
@@ -1528,7 +1544,7 @@ function init(){
  loadSettings();applySettings();renderPlugins();renderOb();
  try{schedulePreload()}catch(e){} /* 6.1：开应用就预编译/预加载内核 */
  try{refreshRomCacheInfo()}catch(e){}
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion()  :'6.3预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion()  :'6.5预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  /* 首页搜索常驻：实时过滤只影响首页网格，不动插件页列表 */
@@ -1536,6 +1552,8 @@ function init(){
  $('btnCheckUpdate').onclick=checkPluginUpdate;
  renderSubs();
  $('btnGbaSetBack').onclick=function(){switchPage(gbaSetFrom);if(gbaSetFrom==='game')resumeEmu()};
+ $('btnThemeEntry').onclick=function(){renderUiThemes();switchPage('theme')};
+ $('btnThemeBack').onclick=function(){switchPage('settings')};
  $('btnGotoPlugins').onclick=function(){renderSubs();renderLocalPlugins();switchPage('plugins')};
  $('btnSubImport').onclick=importSub;
  $('tabImportOnline').onclick=function(){$('tabImportOnline').classList.add('on');$('tabImportLocal').classList.remove('on');$('importOnlineBox').classList.remove('hidden');$('importLocalBox').classList.add('hidden')};

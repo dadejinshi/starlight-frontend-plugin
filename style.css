@@ -356,3 +356,59 @@ body[data-theme="starlight-black"] .import-tabs{background:#1c1c1e}
 #bottomNav button{font-size:11px;gap:1px;padding:5px 0}
 #bottomNav button.on{color:var(--accent);font-weight:600}
 #updateTip{background:var(--surface);color:var(--ink);border-radius:16px;padding:14px 16px}
+
+/* 6.5 四主题二级菜单：照手下四张原图复刻（仅首页/插件/设置/主题页+底栏，机身游戏页不动） */
+body[data-ui-theme="ios"]{--pagebg:#f4f6f9;--surface:#ffffff;--line:#e6eaf0;--accent:#c2607a;--ink:#14181f;--sub:#7d8590;--card:#eef1f5;--nav:#fffffff2;--title:#14181f;--ui-radius:20px;--ui-btn-radius:99px;--ui-shadow:0 6px 20px #2b3a5512;--ui-border:0}
+body[data-ui-theme="material"]{--pagebg:#eef2f7;--surface:#fbfcfe;--line:#e2e8f2;--accent:#bd5f79;--ink:#1b2739;--sub:#64748c;--card:#e6edf6;--nav:#fbfcfe;--title:#1b2739;--ui-radius:28px;--ui-btn-radius:99px;--ui-shadow:0 4px 16px #2b3a550d;--ui-border:0}
+body[data-ui-theme="fluent"]{--pagebg:#f5f7fa;--surface:#ffffff;--line:#dde3ec;--accent:#b95c74;--ink:#1b2739;--sub:#667386;--card:#eef2f7;--nav:#ffffff;--title:#1b2739;--ui-radius:14px;--ui-btn-radius:10px;--ui-shadow:0 2px 8px #2b3a550d;--ui-border:1px solid var(--line)}
+body[data-ui-theme="carbon"]{--pagebg:#ffffff;--surface:#ffffff;--line:#d8dde3;--accent:#b95c74;--ink:#161616;--sub:#6f6f6f;--card:#f4f4f4;--nav:#ffffff;--title:#161616;--ui-radius:2px;--ui-btn-radius:2px;--ui-shadow:none;--ui-border:1px solid var(--line)}
+#page-theme .wrap{padding:10px 16px 104px}
+#page-theme .topbar{padding:14px 2px 10px}
+#page-theme .page-title{font-size:28px;font-weight:800}
+.theme-entry{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:transparent;border:0;padding:2px;text-align:left;cursor:pointer;color:var(--ink);min-height:48px}
+.theme-entry-main{display:flex;flex-direction:column;gap:3px}
+.theme-entry-cur{display:flex;align-items:center;gap:4px;color:var(--sub);font-size:15px;white-space:nowrap}
+.theme-entry-arrow{font-size:22px;line-height:1}
+.ui-theme-card{width:100%;display:flex;align-items:center;gap:14px;background:var(--surface);border:var(--ui-border);border-radius:var(--ui-radius);box-shadow:var(--ui-shadow);padding:16px;margin:0 0 14px;text-align:left;cursor:pointer;color:var(--ink)}
+.ui-theme-card.on{box-shadow:inset 0 0 0 2px var(--accent),var(--ui-shadow)}
+.ui-theme-main{flex:1;display:flex;flex-direction:column;gap:4px}
+.ui-theme-main b{font-size:17px}
+.ui-theme-main small{color:var(--sub);font-size:13px}
+.ui-theme-check{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.ui-theme-card:not(.on) .ui-theme-check{background:var(--card)}
+.ui-theme-preview{width:54px;height:72px;flex:none;border-radius:10px;padding:8px 7px;display:flex;flex-direction:column;gap:6px;background:#f4f6f9;border:1px solid #e6eaf0}
+.ui-theme-preview i{display:block;height:12px;border-radius:6px;background:#fff;box-shadow:0 1px 4px #0001}
+.ui-theme-preview i:first-child{height:8px;width:60%;background:#c9d2e0;box-shadow:none}
+.pv-material{border-radius:16px;background:#eef2f7}.pv-material i{border-radius:99px}
+.pv-fluent{border-radius:6px;background:#f5f7fa}.pv-fluent i{border-radius:3px;border:1px solid #dde3ec;box-shadow:none}
+.pv-carbon{border-radius:0;background:#fff}.pv-carbon i{border-radius:0;border:1px solid #d8dde3;box-shadow:none}.pv-carbon i:first-child{background:#5b84c4;width:5px;height:14px}
+/* 卡片/按钮圆角边框阴影随主题 */
+#page-home .home-card,#page-plugins .plugin-card,#page-plugins .sub-card,#page-plugins .set-card,#page-settings .set-card,#page-theme .set-card{background:var(--surface);border:var(--ui-border);border-radius:var(--ui-radius);box-shadow:var(--ui-shadow)}
+#page-plugins .plugin-card,#page-plugins .sub-card{margin:0 0 10px}
+#page-plugins #pluginList .plugin-card:first-child,#page-plugins #pluginList .plugin-card:last-child,#page-plugins #subList .sub-card:first-child,#page-plugins #subList .sub-card:last-child{border-radius:var(--ui-radius)}
+.big-btn{border-radius:var(--ui-btn-radius)}
+.opt,.ghost-btn,.mini-btn,.text-input{border-radius:calc(var(--ui-radius) * .6)}
+body[data-ui-theme="carbon"] .opt,body[data-ui-theme="carbon"] .ghost-btn,body[data-ui-theme="carbon"] .mini-btn,body[data-ui-theme="carbon"] .text-input{border-radius:2px}
+#searchBox input{background:var(--card);border:var(--ui-border);border-radius:calc(var(--ui-radius) * .7)}
+body[data-ui-theme="material"] #searchBox input{border-radius:99px}
+body[data-ui-theme="carbon"] #searchBox input{border-radius:2px}
+.plugin-ico{background:var(--card);color:var(--accent)}
+body[data-ui-theme="material"] .plugin-ico{border-radius:18px;background:#e3ebf5}
+body[data-ui-theme="carbon"] .plugin-ico{border-radius:2px;background:#eef2f7;color:#5b84c4}
+.badge{background:#f7e8ec;color:var(--accent)}
+body[data-ui-theme="carbon"] .badge{border-radius:2px}
+/* 分区标题照图：大标题粗体，Carbon 左蓝竖条 */
+#page-home .sec,#page-plugins .sec,#page-settings .sec{font-size:20px;font-weight:800;color:var(--ink);letter-spacing:0;margin:24px 2px 12px}
+body[data-ui-theme="carbon"] #page-home .sec,body[data-ui-theme="carbon"] #page-plugins .sec,body[data-ui-theme="carbon"] #page-settings .sec{font-size:18px;border-left:4px solid #5b84c4;padding-left:10px}
+body[data-ui-theme="fluent"] #page-home .sec,body[data-ui-theme="fluent"] #page-plugins .sec,body[data-ui-theme="fluent"] #page-settings .sec{font-size:19px}
+#page-home .brand{font-size:34px}
+body[data-ui-theme="material"] #page-home .brand,body[data-ui-theme="fluent"] #page-home .brand,body[data-ui-theme="carbon"] #page-home .brand{font-size:28px}
+body[data-ui-theme="carbon"] #page-plugins .page-title,body[data-ui-theme="carbon"] #page-settings .page-title{font-size:28px}
+/* 底栏选中态照图 */
+#bottomNav{background:var(--nav);border-top:1px solid var(--line)}
+body[data-ui-theme="material"] #bottomNav button.on{background:#f3dfe6;border-radius:99px;margin:0 14px}
+body[data-ui-theme="fluent"] #bottomNav button{position:relative}
+body[data-ui-theme="fluent"] #bottomNav button.on::after{content:"";position:absolute;left:50%;bottom:1px;width:5px;height:5px;border-radius:50%;background:var(--accent);transform:translateX(-50%)}
+body[data-ui-theme="carbon"] #bottomNav{border-radius:0}
+body[data-ui-theme="carbon"] #bottomNav button{border-radius:0}
+body[data-ui-theme="carbon"] #bottomNav button.on{box-shadow:inset 0 3px 0 #5b84c4;color:#5b84c4}
