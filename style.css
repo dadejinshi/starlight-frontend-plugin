@@ -307,7 +307,7 @@ body[data-orient="landscape"] .slot-row button{padding:4px 2px;font-size:11px;li
 .home-empty{grid-column:1/-1;text-align:center;padding:8px 0}
 .home-empty .ghost-btn{min-height:48px}
 
-/* 6.4 苹果 iOS 风：浅灰底白卡片大标题列表分组，玫红降饱和小点缀（仅首页/插件/设置，机身页不动） */
+/* 6.4 清爽浅色风：浅灰底白卡片大标题列表分组，玫红降饱和小点缀（仅首页/插件/设置，机身页不动） */
 body{--pagebg:#f2f2f7;--surface:#ffffff;--line:#e5e5ea;--accent:#c27186;--ink:#1c1c1e;--sub:#8e8e93;--card:#f2f2f7;--nav:#fffffff2;--title:#1c1c1e}
 body[data-theme="cream"]{--pagebg:#f6f1e7;--surface:#fffdf8;--line:#e9e0cd;--accent:#c27186;--card:#f1ead9;--nav:#fffdf8f2}
 body[data-theme="starlight-black"]{--pagebg:#000000;--surface:#1c1c1e;--line:#38383a;--accent:#d08a9c;--ink:#f2f2f7;--sub:#98989f;--card:#2c2c2e;--nav:#1c1c1ef2;--title:#f2f2f7}
@@ -357,7 +357,7 @@ body[data-theme="starlight-black"] .import-tabs{background:#1c1c1e}
 #bottomNav button.on{color:var(--accent);font-weight:600}
 #updateTip{background:var(--surface);color:var(--ink);border-radius:16px;padding:14px 16px}
 
-/* 6.5 四主题二级菜单：照手下四张原图复刻（仅首页/插件/设置/主题页+底栏，机身游戏页不动） */
+/* 6.5 四风格主题菜单：照手下四张原图复刻（仅首页/插件/设置/主题页+底栏，机身游戏页不动） */
 body[data-ui-theme="ios"]{--pagebg:#f4f6f9;--surface:#ffffff;--line:#e6eaf0;--accent:#c27186;--ink:#14181f;--sub:#7d8590;--card:#eef1f5;--nav:#fffffff2;--title:#14181f;--ui-radius:20px;--ui-btn-radius:99px;--ui-shadow:0 6px 20px #313e5512;--ui-border:0}
 body[data-ui-theme="material"]{--pagebg:#eef2f7;--surface:#fbfcfe;--line:#e2e8f2;--accent:#bd6e84;--ink:#212b39;--sub:#64748c;--card:#e6edf6;--nav:#fbfcfe;--title:#212b39;--ui-radius:28px;--ui-btn-radius:99px;--ui-shadow:0 4px 16px #313e550d;--ui-border:0}
 body[data-ui-theme="fluent"]{--pagebg:#f5f7fa;--surface:#ffffff;--line:#dde3ec;--accent:#b96b7f;--ink:#212b39;--sub:#667386;--card:#eef2f7;--nav:#ffffff;--title:#212b39;--ui-radius:14px;--ui-btn-radius:10px;--ui-shadow:0 2px 8px #313e550d;--ui-border:1px solid var(--line)}
@@ -397,7 +397,7 @@ body[data-ui-theme="material"] .plugin-ico{border-radius:18px;background:#e3ebf5
 body[data-ui-theme="carbon"] .plugin-ico{border-radius:2px;background:#eef2f7;color:#7292c4}
 .badge{background:#f7e8ec;color:var(--accent)}
 body[data-ui-theme="carbon"] .badge{border-radius:2px}
-/* 分区标题照图：大标题粗体，Carbon 左蓝竖条 */
+/* 分区标题照图：大标题粗体，直角细线左蓝竖条 */
 #page-home .sec,#page-plugins .sec,#page-settings .sec{font-size:20px;font-weight:800;color:var(--ink);letter-spacing:0;margin:24px 2px 12px}
 body[data-ui-theme="carbon"] #page-home .sec,body[data-ui-theme="carbon"] #page-plugins .sec,body[data-ui-theme="carbon"] #page-settings .sec{font-size:18px;border-left:4px solid #7292c4;padding-left:10px}
 body[data-ui-theme="fluent"] #page-home .sec,body[data-ui-theme="fluent"] #page-plugins .sec,body[data-ui-theme="fluent"] #page-settings .sec{font-size:19px}
@@ -533,3 +533,28 @@ body[data-body-style="clear"] .chin-btn,body[data-body-style="clear"] .lr-btn,bo
 body[data-body-style="clear"] .cross-btn,body[data-body-style="modern"] .cross-btn,body[data-body-style="starnight"] .cross-btn,body[data-body-style="clear"] .cross-center,body[data-body-style="modern"] .cross-center,body[data-body-style="starnight"] .cross-center{background:transparent;color:transparent;border:0;box-shadow:none}
 body[data-body-style="clear"] .cross-center:after,body[data-body-style="modern"] .cross-center:after,body[data-body-style="starnight"] .cross-center:after{display:none}
 body[data-body-style="clear"] .on,body[data-body-style="modern"] .on,body[data-body-style="starnight"] .on{background:#ffffff55!important;box-shadow:inset 0 0 0 2px #ffffffaa!important}
+
+/* —— 7.0 审计修复：玫红全线降饱和（#c27186 饱和0.42 → #8f6b76 饱和0.25）+ 引导2x2机身预览卡居中 ——
+   只覆盖界面层变量/引导布局，机身贴图与按键热区一字不动 */
+body,body[data-ui-theme],body[data-theme]{--accent:#8f6b76}
+.big-btn{background:var(--accent)}
+.ob-dots i.on{background:var(--accent)}
+.opt.on{background:#f1e9eb;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.badge,.badge.up,.plugin-ico,.update-status.has{background:#f1e9eb;color:var(--accent)}
+body[data-ui-theme="material"] #bottomNav button.on{background:#eee6e9}
+.ui-theme-card.on{box-shadow:inset 0 0 0 2px var(--accent),var(--ui-shadow)}
+/* 引导卡片桌面/手机都居中，不再顶上留大片空白 */
+#page-onboarding.active{display:flex;padding:18px 14px}
+#page-onboarding .ob{width:min(430px,100%);max-width:430px;margin:auto}
+/* 引导选项等宽2列（3项时末项整行，不参差） */
+.ob .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;justify-content:stretch;margin:16px 0}
+.ob .opt-grid .opt{width:100%;min-height:48px}
+.ob .opt-grid .opt:nth-child(3):last-child{grid-column:1/-1}
+/* 风格/造型2x2预览卡：造型用真机身贴图，风格用小预览 */
+.ob-theme-card{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;padding:12px 10px;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:16px;cursor:pointer;text-align:center}
+.ob-theme-card b{font-size:15px}
+.ob-theme-card small{color:var(--sub);font-size:12px;line-height:1.45}
+.ob-theme-card.on{border-color:var(--accent);background:#f1e9eb}
+.ob-theme-card .ui-theme-preview{margin:2px auto}
+.ob-body-img{width:100%;height:118px;object-fit:cover;object-position:center 18%;border-radius:12px;display:block;background:#e8e8e4}
+.ob-check{font-size:12px;font-weight:700;color:var(--accent)}

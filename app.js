@@ -4,21 +4,20 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=31,CURRENT_NAME='6.9';
-var THEMES=[['classic-gray','经典灰','#cfccc2'],['starlight-black','星夜黑','#16203a'],['cream','米白','#efe3c8'],['transparent','透明壳','#9fc8ae']];
-var UI_THEMES=[['ios','苹果 iOS 风','浅底白卡 · 大标题 · 软阴影'],['material','谷歌 Material 3 风','大圆角 · 色调卡片 · 椭圆选中'],['fluent','微软 Fluent 2 风','白底细边框 · 信息排布密'],['carbon','IBM Carbon 风','灰白直角 · 细线列表 · 蓝竖条']];
-var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 会议定版序：现代极简<星夜黑<横屏<透明壳；风格只管颜色字体圆角材质，造型只管边框按键外观纹理，共用布局几何热区 */
+var CURRENT_CODE=32,CURRENT_NAME='7.0';
+var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
+var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait','modern-body.jpg'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait','starnight-body.jpg'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape','landscape-body.jpg'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait','clear-body.jpg']]; /* 会议定版序：现代极简<星夜黑<横屏<透明壳；风格只管颜色字体圆角材质，造型只管边框按键外观纹理，共用布局几何热区 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
 var UPDATES=[['auto','自动更新'],['wifi','仅 Wi-Fi'],['manual','手动检查']];
 var KEY_LABELS={UP:'上',DOWN:'下',LEFT:'左',RIGHT:'右',A:'A',B:'B',L:'L',R:'R',SELECT:'Select',START:'Start'};
 var CHIN={FAST_FORWARD:'快进',SAVE:'存档',LOAD:'读档',ROTATE:'横竖屏'};
 var TUNE_DEFAULTS={keyScale:'100',keyOpacity:'100',screenScale:'100',speedGear:'2',orientation:'portrait',showKeyHint:'1',keyVibrate:'0',turboA:'0',turboB:'0',turboPeriod:'6',screenFilter:'nearest',screenBrightness:'100',volume:'100',muted:'0'};
-var settings={theme:'classic-gray',uiTheme:'ios',bodyStyle:'modern',orientation:'portrait',keySize:'medium',speedGear:'2',keyOpacity:'100',screenScale:'100',keyScale:'100',showKeyHint:'1',keyVibrate:'0',turboA:'0',turboB:'0',turboPeriod:'6',screenFilter:'nearest',screenBrightness:'100',volume:'100',muted:'0',updateMode:'auto',repoUrl:DEFAULT_REPO};
+var settings={uiTheme:'ios',bodyStyle:'modern',orientation:'portrait',keySize:'medium',speedGear:'2',keyOpacity:'100',screenScale:'100',keyScale:'100',showKeyHint:'1',keyVibrate:'0',turboA:'0',turboB:'0',turboPeriod:'6',screenFilter:'nearest',screenBrightness:'100',volume:'100',muted:'0',updateMode:'auto',repoUrl:DEFAULT_REPO};
 var currentPage='home',gbaSetFrom='settings',selectedFileName=null,selectedFile=null,pressed=new Set(),chinTimer=null,lastShown='';
 var inputState=XYInput.createState(),emuSent=new Set(),turboStart={A:null,B:null},inputRaf=null,padConnected=false,padAxis={},padPrev={},currentOrient=null,suppressGbaRender=false;
 var emu=null,emuStarting=false,startingGen=0,coreHasGame=false,lastStartError='',ffOn=false,gameRunning=false;
-var pages={};['onboarding','home','plugins','settings','theme','gba-settings','pick','game','cheats','memory'].forEach(function(n){pages[n]=$('page-'+n)});
+var pages={};['onboarding','home','plugins','settings','gba-settings','pick','game','cheats','memory'].forEach(function(n){pages[n]=$('page-'+n)});
 
 /* ===== 编排层 app.js：DOM/settings存储/emu出口/事件绑定。纯逻辑在 xy-library/xy-input/xy-display/xy-fastload/xy-home.js，模块不读 settings/localStorage/emu ===== */
 function getSetting(k,d){try{if(hasShell&&Shell.getSetting)return Shell.getSetting(k,d)||d;var v=localStorage.getItem('xy.'+k);return v===null?d:v}catch(e){return d}}
@@ -27,7 +26,6 @@ function toast(msg){var t=$('toast');t.textContent=msg;t.classList.remove('hidde
 
 /*APPLY-BEGIN*/
 function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏差异 > 插件层 */
- document.body.dataset.theme=settings.theme;
  if(UI_THEMES.every(function(t){return t[0]!==settings.uiTheme}))settings.uiTheme='ios';
  document.body.dataset.uiTheme=settings.uiTheme;
  if(BODY_STYLES.every(function(t){return t[0]!==settings.bodyStyle}))settings.bodyStyle='modern';
@@ -36,7 +34,6 @@ function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏�
  var ks=+effectiveSetting('keyScale')||100;
  document.body.dataset.keysize=ks<=92?'small':ks>=108?'large':'medium';
  $('repoInput').value=settings.repoUrl;
- renderOpts($('setTheme'),THEMES,'theme',true);
  document.body.style.setProperty('--key-opacity',(+effectiveSetting('keyOpacity')||100)/100);
  document.body.style.setProperty('--screen-scale',(+effectiveSetting('screenScale')||100)/100);
  document.body.style.setProperty('--ks',ks/100);
@@ -53,10 +50,7 @@ function themeCard(t,on,previewCls,onclick){
  b.onclick=onclick;return b;
 }
 function renderUiThemes(){
- var cur=UI_THEMES.filter(function(t){return t[0]===settings.uiTheme})[0]||UI_THEMES[0];
- var curBody=BODY_STYLES.filter(function(t){return t[0]===settings.bodyStyle})[0]||BODY_STYLES[0];
- if($('uiThemeCur'))$('uiThemeCur').textContent=cur[1]+' · '+curBody[1].replace('竖屏','');
- ['uiThemeList','drawerUiThemeList'].forEach(function(id){
+ ['drawerUiThemeList'].forEach(function(id){
   var box=$(id);if(!box)return;box.innerHTML='';
   UI_THEMES.forEach(function(t){
    box.appendChild(themeCard(t,settings.uiTheme===t[0],'pv-'+t[0],function(){previewUiTheme(t)}));
@@ -64,7 +58,7 @@ function renderUiThemes(){
  });
 }
 function renderBodyStyles(){
- ['bodyStyleList','drawerBodyStyleList'].forEach(function(id){
+ ['drawerBodyStyleList'].forEach(function(id){
   var box=$(id);if(!box)return;box.innerHTML='';
   BODY_STYLES.forEach(function(t){
    box.appendChild(themeCard(t,settings.bodyStyle===t[0],'pv-body-'+t[0],function(){previewBodyStyle(t)}));
@@ -133,15 +127,13 @@ function bindDrawer(){
  $('btnDrawerClose').onclick=function(){closeDrawer(false)};
  $('btnDrawerConfirm').onclick=function(){closeDrawer(true)};
  $('btnDrawerCancel').onclick=function(){closeDrawer(false)};
- if($('btnThemeConfirm'))$('btnThemeConfirm').onclick=function(){confirmTheme();switchPage('settings')};
- if($('btnThemeCancel'))$('btnThemeCancel').onclick=function(){cancelTheme();switchPage('settings')};
 }
 function renderOpts(box,opts,key,swatch){
  box.innerHTML='';
  opts.forEach(function(o){
   var b=document.createElement('button');b.className='opt'+(settings[key]===o[0]?' on':'');
   b.innerHTML=(swatch?'<span class="sw" style="background:'+o[2]+'"></span>':'')+o[1];
-  b.onclick=function(){settings[key]=o[0];setSetting(key,o[0]);if(key==='keySize'){settings.keyScale=o[0]==='small'?'88':o[0]==='large'?'112':'100';setSetting('keyScale',settings.keyScale)}applySettings();renderGameProfile();if(obStep<4)renderOb()};
+  b.onclick=function(){settings[key]=o[0];setSetting(key,o[0]);if(key==='keySize'){settings.keyScale=o[0]==='small'?'88':o[0]==='large'?'112':'100';setSetting('keyScale',settings.keyScale)}applySettings();renderGameProfile();if(obStep<OB.length-1)renderOb()};
   box.appendChild(b);
  });
 }
@@ -363,7 +355,7 @@ function switchPage(name){
  if(name==='home'||name==='pick'){schedulePreload();try{refreshRomCacheInfo()}catch(e){}}
 }
 window.onShellBack=function(target){
- var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings',theme:'theme','gba-settings':'gba-settings',cheats:'cheats',memory:'memory'};
+ var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings','gba-settings':'gba-settings',cheats:'cheats',memory:'memory'};
  switchPage(map[target]||'home');
 };
 function goBack(fallback){
@@ -633,25 +625,41 @@ function importLocalPlugin(file){
  }).catch(function(){refuse('读取文件失败，没导入。')});
 }
 
-/* 首次引导五步 */
+/* 首次引导六步：风格/造型两维（与插件内菜单主题同一套），之后方向/按键/更新/选文件 */
 var OB=[
- {title:'选个主题',desc:'经典灰是 1989 原机味道，之后随时能在设置里换。',key:'theme',opts:THEMES,sw:true},
- {title:'默认方向',desc:'竖屏是 1989 造型，横屏左右手柄造型；自动依赖系统/空壳旋转。',key:'orientation',opts:ORIENTS},
+ {title:'选界面风格',desc:'只管页面颜色、圆角和排布。之后在游戏页下巴「菜单→主题」里换，点选先预览、确认才保存。',kind:'ui'},
+ {title:'选机身造型',desc:'只管机身长相，图片就是真机身贴图。之后在游戏页下巴「菜单→主题」里换，点选先预览、确认才保存。',kind:'body'},
+ {title:'默认方向',desc:'选横屏造型会自动横屏；自动依赖系统/空壳旋转。',key:'orientation',opts:ORIENTS},
  {title:'按键大小',desc:'手大选大，游戏页按键整体放大。',key:'keySize',opts:KEYSIZES},
  {title:'更新方式',desc:'插件更新不用重装应用，自动更新最省事。',key:'updateMode',opts:UPDATES},
  {title:'选游戏文件',desc:'手动选一个，只记名字，不扫描手机、不读内容。'}
 ];
 var obStep=0;
+function renderObTheme(s){
+ var box=$('obOptions');box.innerHTML='';box.className='opt-grid ob-theme-grid';
+ (s.kind==='ui'?UI_THEMES:BODY_STYLES).forEach(function(t){
+  var on=s.kind==='ui'?settings.uiTheme===t[0]:settings.bodyStyle===t[0];
+  var b=document.createElement('button');b.type='button';b.className='ob-theme-card'+(on?' on':'');
+  b.innerHTML=(s.kind==='body'?'<img class="ob-body-img" src="'+t[4]+'" alt="">':'<span class="ui-theme-preview pv-'+t[0]+'"><i></i><i></i><i></i></span>')+'<b>'+t[1]+'</b><small>'+t[2]+'</small>'+(on?'<span class="ob-check">✓ 已选</span>':'');
+  b.onclick=function(){
+   if(s.kind==='ui'){settings.uiTheme=t[0];setSetting('uiTheme',t[0])}
+   else{settings.bodyStyle=t[0];settings.orientation=t[3];setSetting('bodyStyle',t[0]);setSetting('orientation',t[3])}
+   applySettings();renderOb();
+  };
+  box.appendChild(b);
+ });
+}
 function renderOb(){
- var s=OB[obStep];
- $('obTitle').textContent=(obStep+1)+' / 5 · '+s.title;
+ var s=OB[obStep],last=OB.length-1;
+ $('obTitle').textContent=(obStep+1)+' / '+OB.length+' · '+s.title;
  $('obDesc').textContent=s.desc;
  $('obDots').innerHTML=OB.map(function(_,i){return '<i class="'+(i===obStep?'on':'')+'"></i>'}).join('');
- $('obFolder').classList.toggle('hidden',obStep!==4);
- $('obOptions').classList.toggle('hidden',obStep===4);
- if(s.key)renderOpts($('obOptions'),s.opts,s.key,s.sw);
+ $('obFolder').classList.toggle('hidden',obStep!==last);
+ $('obOptions').classList.toggle('hidden',obStep===last);
+ if(s.kind)renderObTheme(s);
+ else if(s.key){$('obOptions').className='opt-grid';renderOpts($('obOptions'),s.opts,s.key,s.sw)}
  $('btnObBack').style.visibility=obStep===0?'hidden':'visible';
- $('btnObNext').textContent=obStep===4?'完成，开始用':'下一步';
+ $('btnObNext').textContent=obStep===last?'完成，开始用':'下一步';
 }
 function finishOb(){setSetting('shell.onboardingDone','1');switchPage('home');toast('设置好了，选游戏开玩')}
 
@@ -1667,7 +1675,7 @@ function init(){
  loadSettings();applySettings();renderPlugins();renderOb();
  try{schedulePreload()}catch(e){} /* 6.1：开应用就预编译/预加载内核 */
  try{refreshRomCacheInfo()}catch(e){}
- $('pluginVersion').textContent=hasShell?Shell.pluginVersion()   :'6.9预览';
+ $('pluginVersion').textContent=hasShell?Shell.pluginVersion()   :CURRENT_NAME+'预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  /* 首页搜索常驻：实时过滤只影响首页网格，不动插件页列表 */
@@ -1675,8 +1683,7 @@ function init(){
  $('btnCheckUpdate').onclick=checkPluginUpdate;
  renderSubs();
  $('btnGbaSetBack').onclick=function(){switchPage(gbaSetFrom);if(gbaSetFrom==='game')resumeEmu()};
- $('btnThemeEntry').onclick=function(){openDrawer()};bindDrawer();
- $('btnThemeBack').onclick=function(){switchPage('settings')};
+ bindDrawer();
  $('btnGotoPlugins').onclick=function(){renderSubs();renderLocalPlugins();switchPage('plugins')};
  $('btnSubImport').onclick=importSub;
  $('tabImportOnline').onclick=function(){$('tabImportOnline').classList.add('on');$('tabImportLocal').classList.remove('on');$('importOnlineBox').classList.remove('hidden');$('importLocalBox').classList.add('hidden')};
@@ -1709,7 +1716,7 @@ function init(){
  $('btnRedoGuide').onclick=function(){obStep=0;renderOb();switchPage('onboarding')};
  $('btnObBack').onclick=function(){if(obStep>0){obStep--;renderOb()}};
  $('btnObSkip').onclick=finishOb;
- $('btnObNext').onclick=function(){if(obStep<4){obStep++;renderOb()}else finishOb()};
+ $('btnObNext').onclick=function(){if(obStep<OB.length-1){obStep++;renderOb()}else finishOb()};
  $('btnObPick').onclick=pickFile;
  bindKeys();updateKeyDisplay();
  $('btnTuneDone').onclick=function(){closeTune();if(currentPage==='game')resumeEmu();toast('微调已保存')};
