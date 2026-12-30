@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=44,CURRENT_NAME='7.12';
+var CURRENT_CODE=45,CURRENT_NAME='7.13';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -996,7 +996,7 @@ var frameCount=0,endedFrameCount=0,frameWatchTimer=null,framePollTimer=null,watc
    2D drawImage在合成后读必黑(7.0误报根因)，故探针改ended回调内gl.readPixels同步采样；
    读不到也只记诊断行，不触发任何失败路径。仅frameCount=0(真无帧)才走卡住failStart。 */
 var litSeen=false,probeAttempts=0,probeLitCount=0,lastProbeRatio=0,lastProbeErr='',probeMethod='',probeGL=null,probeGLChecked=false,savePresetNote='';
-function diagStr(){var c=$('emuCanvas');var d='frameCount='+frameCount+' 探针='+(litSeen?'亮':'黑')+'('+probeLitCount+'/'+probeAttempts+',亮比'+lastProbeRatio.toFixed(3)+(probeMethod?','+probeMethod:'')+(lastProbeErr?',探针错:'+lastProbeErr:'')+') canvas='+(c?c.width+'x'+c.height:'无')+(savePresetNote?' '+savePresetNote:'');var _gs=$('gameStatus');if(_gs)_gs.title=d;window.__xyWatchdog={frameCount:frameCount,endedFrameCount:endedFrameCount,litSeen:litSeen,probeAttempts:probeAttempts,probeLitCount:probeLitCount,lastProbeRatio:lastProbeRatio,probeMethod:probeMethod,lastProbeErr:lastProbeErr,gameRunning:gameRunning,watchdogTripped:watchdogTrippedGen!==0,diag:d};return d}
+function diagStr(){var c=$('emuCanvas');var d='frameCount='+frameCount+' 探针='+(litSeen?'亮':'黑')+'('+probeLitCount+'/'+probeAttempts+',亮比'+lastProbeRatio.toFixed(3)+(probeMethod?','+probeMethod:'')+(lastProbeErr?',探针错:'+lastProbeErr:'')+') canvas='+(c?c.width+'x'+c.height:'无')+(savePresetNote?' '+savePresetNote:'')+((window.__xyPreload&&window.__xyPreload.ms!=null)?' 预加载='+window.__xyPreload.ms+'ms':'');var _gs=$('gameStatus');if(_gs)_gs.title=d;window.__xyWatchdog={frameCount:frameCount,endedFrameCount:endedFrameCount,litSeen:litSeen,probeAttempts:probeAttempts,probeLitCount:probeLitCount,lastProbeRatio:lastProbeRatio,probeMethod:probeMethod,lastProbeErr:lastProbeErr,gameRunning:gameRunning,watchdogTripped:watchdogTrippedGen!==0,diag:d};return d}
 function yieldFrame(){return new Promise(function(r){requestAnimationFrame(function(){setTimeout(r,0)})})}
 function ensureRomMemfs(mod){try{mod.FS.mkdir('/rom')}catch(e){}try{mod.FS.mount(mod.FS.filesystems.MEMFS,{},'/rom')}catch(e){}}
 /* 同步分片写：不再每片 yield 一帧+刷进度（32MB 原来白等 8 帧）；纯 memcpy，写完立刻 loadGame */
@@ -1346,13 +1346,18 @@ function degradeToMemory(mod){ /* 卸载 /data 的 IDBFS、重建目录，内存
 function ensureEmuBoot(){
  if(emuBoot)return emuBoot;
  var myGen=++bootGen;emuMemoryMode=false;window.__xyMemoryMode=false;
+ /* 7.13 P2-2 冷内核可观测: 只记预加载起止耗时供验收读数, 不改加载/内核/存档路径 */
+ var preloadT0=(window.performance&&performance.now)?performance.now():Date.now();
+ window.__xyPreload={t0:preloadT0,ms:null,ready:false};
  emuBoot=emuLoader().then(function(mod){
   return mod.FSInit().catch(function(e){
    if(!isIdbError(e))throw e; /* 其他错误照旧抛出，不吞 */
    return degradeToMemory(mod);
   }).then(function(){
    if(myGen!==bootGen)throw {stale:true};
-   emu=mod;window.__xyEmu=mod;emuReady=true;return mod;
+   emu=mod;window.__xyEmu=mod;emuReady=true;
+   if(window.__xyPreload){window.__xyPreload.ms=Math.round(((window.performance&&performance.now)?performance.now():Date.now())-preloadT0);window.__xyPreload.ready=true}
+   return mod;
   });
  });
  emuBoot.catch(function(){if(myGen===bootGen){emuBoot=null;emuReady=false;if(!coreHasGame)emu=null}});

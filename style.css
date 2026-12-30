@@ -827,3 +827,9 @@ body[data-orient="landscape"] #gameStatus{background:#00000059;border-radius:7px
 #page-home #updateTip{padding:10px 14px;margin:0 0 8px}
 #page-home .ver-row{padding-top:0}
 #page-home .sec{margin-top:14px}
+
+/* 7.13 自查下一批: 竖屏状态行底衬(7.12只修横屏) / 透明壳电池避B键背景
+   状态: top289+高16=305, 下巴312, 间隙7, pointer-events none不变, 热区不动。
+   电池: 背景伪元素宽132->104, 右缘118+104=222, B键左236, 间隙14(原重叠14); 横屏规则特异性更高不受影响。 */
+body[data-orient="portrait"] #gameStatus{background:#00000059;border-radius:7px;padding:1px 8px;height:16px;line-height:16px;font-size:12px;box-sizing:border-box}
+body[data-body-style="clear"] .body-frame:before{width:104px}
