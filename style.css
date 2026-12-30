@@ -93,8 +93,8 @@ h2{color:var(--ink)}
 .cross-center:after{content:"";position:absolute;left:17px;top:17px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#555963,#22242a);box-shadow:inset 0 2px 5px #000}
 .ab-btn{position:absolute;width:80px;height:80px;border-radius:50%;text-align:center;line-height:80px;font-size:27px;font-weight:800;color:#fff;cursor:pointer;touch-action:none;scale:var(--ks);background:radial-gradient(circle at 34% 28%,#d97e98,#a96276 55%,#7c4858);box-shadow:0 7px 0 #5c3542,inset 0 3px 5px #fff8,inset 0 -6px 10px #0005,0 12px 18px #0007}
 .ab-btn.on{transform:translateY(4px);box-shadow:0 3px 0 #5c3542,inset 0 3px 5px #fff6}
-.sel-start-btn{position:absolute;top:700px;width:104px;height:48px;border:0;border-radius:24px;transform:rotate(-14deg);scale:var(--ks);font-size:15px;font-weight:700;color:#3c3f46;cursor:pointer;touch-action:none;background:linear-gradient(180deg,#c9c6bb,#a8a59a);box-shadow:0 4px 0 #7e7b72,inset 0 2px 3px #fff}
-.sel-start-btn.on{transform:rotate(-14deg) translateY(3px)}
+.sel-start-btn{position:absolute;top:700px;width:104px;height:48px;border:0;border-radius:24px;transform:rotate(0deg);scale:var(--ks);font-size:15px;font-weight:700;color:#3c3f46;cursor:pointer;touch-action:none;background:linear-gradient(180deg,#c9c6bb,#a8a59a);box-shadow:0 4px 0 #7e7b72,inset 0 2px 3px #fff}
+.sel-start-btn.on{transform:rotate(0deg) translateY(3px)}
 .speaker{position:absolute;right:44px;top:796px;display:flex;gap:9px;transform:rotate(-24deg)}
 .speaker i{display:block;width:7px;height:52px;border-radius:4px;background:linear-gradient(180deg,#8f8c82,#6d6a61);box-shadow:inset 0 2px 4px #0009,0 1px 1px #fff9}
 .model{position:absolute;left:0;right:0;top:856px;text-align:center;color:var(--sub);font-size:13px;letter-spacing:4px}
@@ -814,3 +814,7 @@ body[data-ui-theme="carbon"]{--pagebg:#ffffff;--surface:#ffffff;--card:#f4f4f4;-
 body[data-ui-theme="carbon"] #page-home .brand{font-size:26px;font-weight:400;letter-spacing:0}
 body[data-ui-theme="carbon"] .home-card{border-radius:0;border:1px solid #c9ced6;border-top:3px solid #161616;box-shadow:none}
 body[data-ui-theme="carbon"] .home-cover{background:#f4f4f4;border:1px solid #c9ced6;border-radius:0;box-shadow:none}
+/* 7.11 P1: 竖屏游戏菜单底部两项够不着(top300无max-height) -> 限高可滚, 同横屏口径 */
+.game-menu{max-height:calc(100% - 316px);overflow-y:auto;scrollbar-width:thin}
+.game-menu::-webkit-scrollbar{width:6px}
+.game-menu::-webkit-scrollbar-thumb{background:#0004;border-radius:3px}
