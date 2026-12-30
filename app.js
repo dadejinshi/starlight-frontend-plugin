@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=58,CURRENT_NAME='7.26';
+var CURRENT_CODE=59,CURRENT_NAME='7.27';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -478,7 +478,7 @@ function statusBadge(p){
  return '<span class="badge">'+(p.current?'当前 · 已启用':'已启用')+'</span>';
 }
 function cardHTML(p,actions,compact){
- if(compact)return '<div class="plugin-card home-card" data-id="'+esc(p.id)+'" role="button" aria-label="'+esc(p.name)+'">'+
+ if(compact)return '<div class="plugin-card home-card" data-id="'+esc(p.id)+'" role="button" tabindex="0" aria-label="'+esc(p.name)+'">'+ /* 7.27 卡可聚焦, Enter/空格触发同点击 */
   '<div class="home-card-top"><div class="plugin-ico home-ico">'+esc(p.icon||'✦')+'</div><b>'+esc(p.name)+'</b></div>'+
   '<p class="home-desc">'+esc(p.description||'')+'</p>'+
   '<div class="home-meta"><span class="home-ver">'+esc(p.versionName||'-')+'</span>'+statusBadge(p)+'</div></div>';
@@ -496,8 +496,8 @@ function renderHomeCover(){
  if(cover)cover.dataset.bodyStyle=body[0]; /* 7.5 正视图代码绘制封面随造型换色，不贴图 */
  var l=loadEntries().filter(function(e){return e.lastPlayedAt>0}).sort(function(a,b){return b.lastPlayedAt-a.lastPlayedAt});
  var last=l[0]||loadEntries()[0];
- if(last){btn.innerHTML='▶ 继续玩<span class="cont-name">'+esc(last.displayName)+'</span>'; /* 7.23 长游戏名独立一行省略, 不再绿/宝石式断词 */sub.innerHTML=segDesc(body[1]+' · 上次游玩 '+(last.lastPlayedAt?fmtSlotTime(last.lastPlayedAt):'还没玩过')); /* 7.24 造型段/上次游玩时间段各自nowrap, 只在·处换行, 时间不孤行 */btn.dataset.entryId=last.id}
- else{btn.textContent='▶ 选个游戏开玩';sub.textContent=body[1]+' · 手动选文件，\n不扫描手机';delete btn.dataset.entryId}
+ if(last){btn.innerHTML='▶ 继续玩<span class="cont-name">'+esc(last.displayName)+'</span>'; /* 7.23 长游戏名独立一行省略, 不再绿/宝石式断词 */sub.innerHTML='<span class="desc-seg">'+esc(body[1])+'</span><br><span class="desc-seg">上次游玩 '+(last.lastPlayedAt?fmtSlotTime(last.lastPlayedAt):'还没玩过')+'</span>'; /* 7.27 副文案显式两行, 不再第一行拖尾·(7.26截图) */btn.dataset.entryId=last.id}
+ else{btn.textContent='▶ 选个游戏开玩';sub.innerHTML='<span class="desc-seg">'+esc(body[1])+'</span><br>手动选文件，不扫描手机';delete btn.dataset.entryId} /* 7.27 无条目同样两行无拖尾· */
 }
 function clearSelectedForReselect(msg){ /* 7.7 继续/条目入口缓存未命中：清掉旧选择、禁用进入，绝不进错旧游戏 */
  pickedGen++;selectedFile=null;selectedFileName=null;
@@ -520,6 +520,7 @@ function bindHomeCover(){
 }
 function renderHome(){
  renderHomeCover();bindHomeCover();
+ var sc=$('btnHomeSearchClear');if(sc)sc.classList.toggle('hidden',!homeQuery); /* 7.27 有搜索词才显清除钮 */
  var list=XYHome.sortRecent(XYHome.filterPlugins(pluginData(),homeQuery),loadHomeLastUsed());
  var box=$('recentList');
  if(!list.length){
@@ -530,6 +531,7 @@ function renderHome(){
  }
  box.innerHTML=list.map(function(p){return cardHTML(p,null,true)}).join('');
  box.querySelectorAll('.home-card').forEach(function(c){
+  c.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();c.click()}}; /* 7.27 键盘可达 */
   c.onclick=function(){
    var p=list.filter(function(x){return x.id===c.dataset.id})[0]||{id:c.dataset.id};
    setSetting('home.lastUsed',JSON.stringify(XYHome.touchLastUsed(loadHomeLastUsed(),p.id)));
@@ -1894,6 +1896,7 @@ function init(){
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  /* 首页搜索常驻：实时过滤只影响首页网格，不动插件页列表 */
  $('searchInput').addEventListener('input',function(e){homeQuery=e.target.value.trim();renderHome()});
+ var hsc=$('btnHomeSearchClear');if(hsc)hsc.onclick=function(){homeQuery='';$('searchInput').value='';renderHome();$('searchInput').focus()}; /* 7.27 清除搜索回全列表 */
  $('btnCheckUpdate').onclick=checkPluginUpdate;
  renderSubs();
  $('btnGbaSetBack').onclick=function(){switchPage(gbaSetFrom);if(gbaSetFrom==='game')resumeEmu()};
