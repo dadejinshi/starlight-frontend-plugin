@@ -14,9 +14,9 @@
   var CATALOG = [
     { id: 'gba-frontend', name: 'GBA 前端', description: '横竖屏掌机前端 · 1989 造型',
       versionName: '6.3', entry: 'pick', icon: '✦' },
-    { id: 'gba-accel', name: 'GBA 加速版', description: '竖屏掌机前端 · 自写加速版：画面快进，音乐补偿开时保持1倍、关时直通随速',
+    { id: 'gba-accel', name: 'GBA 加速版', description: '自写加速版 · 画面快进音乐不变调',
       versionName: '加速版1.1', entry: 'plugins', icon: '»' },
-    { id: 'tvbox-compat', name: 'TVBox兼容', description: '导入自备TVBox配置：采集站分类/详情/搜索+直播，不内置源，爬虫站不执行',
+    { id: 'tvbox-compat', name: 'TVBox兼容', description: '导入自备配置 · 分类搜索直播，不内置源',
       versionName: 'TVBox兼容1.0', entry: 'plugins', icon: '▣' }
   ];
 
