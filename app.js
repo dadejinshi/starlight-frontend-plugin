@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=54,CURRENT_NAME='7.22';
+var CURRENT_CODE=55,CURRENT_NAME='7.23';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -91,6 +91,7 @@ function renderBodyStyles(){
   box.appendChild(themeCard(t,settings.bodyStyle===t[0],'pv-body-'+t[0],function(){previewBodyStyle(t)},true));
  });
 }
+function syncDrawerSummary(){var el=$('drawerSummary');if(!el)return;var ui=(UI_THEMES.filter(function(t){return t[0]===settings.uiTheme})[0]||[])[1]||settings.uiTheme;var bd=(BODY_STYLES.filter(function(t){return t[0]===settings.bodyStyle})[0]||[])[1]||settings.bodyStyle;el.textContent='当前预览：'+ui+' · '+bd+'（确认应用才保存）'} /* 7.23 抽屉下半空: 当前选择摘要, 预览即更新 */
 function syncDrawerSelection(){ /* 只切选中态与对勾徽标，不重建卡片、不重载预览 */
  [['drawerUiThemeList',settings.uiTheme],['drawerBodyStyleList',settings.bodyStyle]].forEach(function(pair){
   var box=$(pair[0]);if(!box)return;
@@ -106,8 +107,8 @@ function syncDrawerSelection(){ /* 只切选中态与对勾徽标，不重建卡
 /* 二级菜单实时预览：点选只改内存+画面不落盘，确认应用才保存，取消/关菜单回滚快照 */
 var themeSnapshot=null;
 function ensureThemeSnapshot(){if(!themeSnapshot)themeSnapshot={uiTheme:settings.uiTheme,bodyStyle:settings.bodyStyle,orientation:settings.orientation}}
-function previewUiTheme(t){ensureThemeSnapshot();settings.uiTheme=t[0];applySettings();toast('预览：'+t[1]+'，确认应用才保存')}
-function previewBodyStyle(t){ensureThemeSnapshot();settings.bodyStyle=t[0];settings.orientation=t[3];applySettings();toast('预览造型：'+t[1]+'，确认应用才保存')}
+function previewUiTheme(t){ensureThemeSnapshot();settings.uiTheme=t[0];applySettings();syncDrawerSelection();syncDrawerSummary();toast('预览：'+t[1]+'，确认应用才保存')}
+function previewBodyStyle(t){ensureThemeSnapshot();settings.bodyStyle=t[0];settings.orientation=t[3];applySettings();syncDrawerSelection();syncDrawerSummary();toast('预览造型：'+t[1]+'，确认应用才保存')}
 function confirmTheme(){
  setSetting('uiTheme',settings.uiTheme);setSetting('bodyStyle',settings.bodyStyle);setSetting('orientation',settings.orientation);
  if(typeof gameOverrideValue==='function'&&gameOverrideValue('orientation')!=='')setGameOverride('orientation',settings.orientation);
@@ -124,7 +125,7 @@ function openDrawer(resumeAfter){
  if(drawerOpen())return;
  drawerResume=(resumeAfter!==undefined)?!!resumeAfter:(currentPage==='game'&&gameRunning&&!emuPaused);
  clearPressed();if(currentPage==='game')pauseEmu();
- ensureThemeSnapshot();renderUiThemes();renderBodyStyles();drawerBuilt=true;syncDrawerSelection(); /* 首次打开才建卡，关抽屉不重建 */
+ ensureThemeSnapshot();renderUiThemes();renderBodyStyles();drawerBuilt=true;syncDrawerSelection();syncDrawerSummary(); /* 首次打开才建卡，关抽屉不重建 */
  $('drawerBackdrop').classList.remove('hidden');$('pluginDrawer').classList.remove('hidden');
 }
 function closeDrawer(confirm){
@@ -495,7 +496,7 @@ function renderHomeCover(){
  if(cover)cover.dataset.bodyStyle=body[0]; /* 7.5 正视图代码绘制封面随造型换色，不贴图 */
  var l=loadEntries().filter(function(e){return e.lastPlayedAt>0}).sort(function(a,b){return b.lastPlayedAt-a.lastPlayedAt});
  var last=l[0]||loadEntries()[0];
- if(last){btn.textContent='▶ 继续玩 '+last.displayName;sub.textContent=body[1]+' · 上次游玩 '+(last.lastPlayedAt?fmtSlotTime(last.lastPlayedAt):'还没玩过');btn.dataset.entryId=last.id}
+ if(last){btn.innerHTML='▶ 继续玩<span class="cont-name">'+esc(last.displayName)+'</span>'; /* 7.23 长游戏名独立一行省略, 不再绿/宝石式断词 */sub.textContent=body[1]+' · 上次游玩 '+(last.lastPlayedAt?fmtSlotTime(last.lastPlayedAt):'还没玩过');btn.dataset.entryId=last.id}
  else{btn.textContent='▶ 选个游戏开玩';sub.textContent=body[1]+' · 手动选文件，\n不扫描手机';delete btn.dataset.entryId}
 }
 function clearSelectedForReselect(msg){ /* 7.7 继续/条目入口缓存未命中：清掉旧选择、禁用进入，绝不进错旧游戏 */
@@ -780,7 +781,7 @@ function renderObTheme(s){
 function renderOb(){
  var s=OB[obStep],last=OB.length-1;
  $('obTitle').textContent=(obStep+1)+' / '+OB.length+' · '+s.title;
- $('obDesc').textContent=s.desc;
+ $('obDesc').textContent=obStep===last?('已选：'+((UI_THEMES.filter(function(t){return t[0]===settings.uiTheme})[0]||[])[1]||'')+' · '+((BODY_STYLES.filter(function(t){return t[0]===settings.bodyStyle})[0]||[])[1]||'')+'。手动选一个游戏，只记名字，不扫描手机。'):s.desc; /* 7.23 末步回显已选风格/造型, 与下方状态框不再重复同一句 */
  $('obDots').innerHTML=OB.map(function(_,i){return '<i class="'+(i===obStep?'on':'')+'"></i>'}).join('');
  $('obFolder').classList.toggle('hidden',obStep!==last);
  $('obOptions').classList.toggle('hidden',obStep===last);
@@ -1618,6 +1619,8 @@ function validCheatLines(code,type){
 function renderCheats(){
  var noGame=!selectedFileName; /* 7.22 没选游戏时添加/应用禁用, 不亮着像能点(同7.21空库口径) */
  $('btnCheatAdd').disabled=noGame;$('btnCheatApply').disabled=noGame;
+ /* 7.23 没选游戏时表单一并禁用, 不填了白填(类型钮在下方建时带disabled) */
+ ['cheatName','cheatCode','cheatMaster'].forEach(function(id){var el=$(id);if(el)el.disabled=noGame});
  $('cheatsGameName').textContent=selectedFileName?('当前游戏：'+selectedFileName):'还没选游戏，先选游戏再加金手指';
  var list=loadCheats();
  $('cheatList').innerHTML=list.length?list.map(function(c,i){
@@ -1635,7 +1638,7 @@ function renderCheats(){
  });
  var box=$('cheatTypeOpts');box.innerHTML='';
  CHEAT_TYPES.forEach(function(t){
-  var b=document.createElement('button');b.className='opt'+(cheatType===t[0]?' on':'');b.textContent=t[1];
+  var b=document.createElement('button');b.className='opt'+(cheatType===t[0]?' on':'');b.textContent=t[1];b.disabled=noGame;
   b.onclick=function(){cheatType=t[0];renderCheats()};box.appendChild(b);
  });
 }
@@ -1813,8 +1816,8 @@ function renderMemorySupport(){
   :(probe.code==='no-kernel'
     ?'内核还没启动：进游戏后再打开这里探测。当前页只是骨架，不会假装能改。'
     :'当前内核不支持读改内存（缺 xy_mem_read / xy_mem_write 导出）。金手指文件功能不受影响；等内核补上接口，这里自动可用。');
- ['btnMemRead','btnMemWrite','btnMemFreezeAdd'].forEach(function(id){
-  var b=$(id);if(b)b.disabled=!probe.supported});
+ ['btnMemRead','btnMemWrite','btnMemFreezeAdd','memAddr','memValue'].forEach(function(id){
+  var b=$(id);if(b)b.disabled=!probe.supported}); /* 7.23 内核不支持时地址/值输入一并禁用 */
  return probe;
 }
 function renderFreezeList(){
@@ -1834,11 +1837,12 @@ function renderFreezeList(){
  });
 }
 function renderMemory(){
+ var memOk=memProbe().supported; /* 7.23 位宽钮随内核支持态禁用 */
  $('memoryGameName').textContent=selectedFileName?('当前游戏：'+selectedFileName):'还没选游戏，先选游戏再读改内存';
  renderMemorySupport();renderFreezeList();
  var box=$('memSizeOpts');box.innerHTML='';
  [[1,'8 位'],[2,'16 位'],[4,'32 位']].forEach(function(o){
-  var b=document.createElement('button');b.className='opt'+(memSize===o[0]?' on':'');b.textContent=o[1];
+  var b=document.createElement('button');b.className='opt'+(memSize===o[0]?' on':'');b.textContent=o[1];b.disabled=!memOk;
   b.onclick=function(){memSize=o[0];renderMemory()};box.appendChild(b);
  });
 }
