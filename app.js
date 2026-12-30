@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=53,CURRENT_NAME='7.21';
+var CURRENT_CODE=54,CURRENT_NAME='7.22';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -68,11 +68,12 @@ function miniConsoleHTML(styleId){ /* 代码小机身：抽屉/引导预览与�
   '<i class="mc-screen"></i><i class="mc-chin"></i><i class="mc-dpad"></i><i class="mc-ab b"></i><i class="mc-ab a"></i>'+
   '<i class="mc-sel"></i><i class="mc-led"></i></span>';
 }
+function segDesc(s){return String(s).split(' · ').map(function(x){return '<span class="desc-seg">'+esc(x)+'</span>'}).join('')} /* 7.22 说明短语整段不拆字, 只在·处换行 */
 function themeCard(t,on,previewCls,onclick,isBody){
  var b=document.createElement('button');b.type='button';
  b.className='ui-theme-card'+(on?' on':'');b.dataset.themeId=t[0];
  var preview=isBody?miniConsoleHTML(t[0]):'<span class="ui-theme-preview '+previewCls+'"><i class="pv-top"></i><i class="pv-title"></i><i class="pv-card"></i><i class="pv-btn"></i></span>';
- b.innerHTML=preview+'<span class="ui-theme-main"><b>'+t[1]+'</b><small>'+t[2]+'</small></span>'+(on?'<span class="ui-theme-check">\u2713</span>':'');
+ b.innerHTML=preview+'<span class="ui-theme-main"><b>'+t[1]+'</b><small>'+segDesc(t[2])+'</small></span>'+(on?'<span class="ui-theme-check">\u2713</span>':'');
  b.onclick=onclick;return b;
 }
 var drawerBuilt=false;
@@ -346,7 +347,7 @@ function renderLibrary(){ /* 视图走 xy-library 纯逻辑，不改存储顺序
   else if(libPrefs.favOnly)box.innerHTML='<p class="note">只看收藏下没有条目，先给游戏点 ☆ 收藏，或关掉只看收藏。</p><button class="ghost-btn wide" data-lib-action="fav-off">关闭只看收藏</button>';
   else box.innerHTML='<p class="note">没有可显示的条目。</p>';
  }else{
-  box.innerHTML=view.map(function(e){return '<div class="sub-card'+(e.id===libHighlightId?' lib-highlight':'')+'"><div class="sub-main" data-entry-open="'+esc(e.id)+'" role="button" title="重新选这个游戏文件"><b>'+esc(e.displayName)+'</b><p class="sub-url">'+esc(e.fileName)+' · '+(e.sizeBytes?Math.round(e.sizeBytes/1048576*10)/10+'MB':'大小未知')+(e.lastPlayedAt?' · 上次游玩 '+fmtSlotTime(e.lastPlayedAt):' · 还没玩过')+' · 点这里开玩（有本地缓存直接进）</p></div><button class="mini-btn lib-act" data-entry-fav="'+esc(e.id)+'" aria-label="收藏">'+(e.favorite?'★':'☆')+'</button><button class="mini-btn lib-act" data-entry-del="'+esc(e.id)+'">删除</button></div>'}).join('');
+  box.innerHTML=view.map(function(e){return '<div class="sub-card'+(e.id===libHighlightId?' lib-highlight':'')+'"><div class="sub-main" data-entry-open="'+esc(e.id)+'" role="button" title="重新选这个游戏文件"><b>'+esc(e.displayName)+'</b><p class="sub-url">'+esc(e.fileName)+' · '+(e.sizeBytes?Math.round(e.sizeBytes/1048576*10)/10+'MB':'大小未知')+(e.lastPlayedAt?' · 上次游玩 '+fmtSlotTime(e.lastPlayedAt):' · 还没玩过')+'</p><p class="sub-url lib-open-hint">点这里开玩（缓存直进）</p></div><button class="mini-btn lib-act" data-entry-fav="'+esc(e.id)+'" aria-label="收藏">'+(e.favorite?'★':'☆')+'</button><button class="mini-btn lib-act" data-entry-del="'+esc(e.id)+'">删除</button></div>'}).join('');
  }
  box.onclick=function(ev){ /* 事件委托：收藏/删除/空结果出口 */
   var t=ev.target;
@@ -767,7 +768,7 @@ function renderObTheme(s){
  (s.kind==='ui'?UI_THEMES:BODY_STYLES).forEach(function(t){
   var on=s.kind==='ui'?settings.uiTheme===t[0]:settings.bodyStyle===t[0];
   var b=document.createElement('button');b.type='button';b.className='ob-theme-card'+(on?' on':'');
-  b.innerHTML=(s.kind==='body'?miniConsoleHTML(t[0]):'<span class="ui-theme-preview pv-'+t[0]+'"><i class="pv-top"></i><i class="pv-title"></i><i class="pv-card"></i><i class="pv-btn"></i></span>')+'<b>'+t[1]+'</b><small>'+t[2]+'</small>'+(on?'<span class="ob-check">✓ 已选</span>':'');
+  b.innerHTML=(s.kind==='body'?miniConsoleHTML(t[0]):'<span class="ui-theme-preview pv-'+t[0]+'"><i class="pv-top"></i><i class="pv-title"></i><i class="pv-card"></i><i class="pv-btn"></i></span>')+'<b>'+t[1]+'</b><small>'+segDesc(t[2])+'</small>'+(on?'<span class="ob-check">✓ 已选</span>':'');
   b.onclick=function(){
    if(s.kind==='ui'){settings.uiTheme=t[0];setSetting('uiTheme',t[0])}
    else{settings.bodyStyle=t[0];settings.orientation=t[3];setSetting('bodyStyle',t[0]);setSetting('orientation',t[3])}
@@ -786,6 +787,7 @@ function renderOb(){
  if(s.kind)renderObTheme(s);
  else if(s.key){$('obOptions').className='opt-grid';renderOpts($('obOptions'),s.opts,s.key,s.sw)}
  $('btnObBack').style.visibility=obStep===0?'hidden':'visible';
+ $('btnObSkip').style.visibility=obStep===last?'hidden':'visible'; /* 7.22 末步已有完成, 跳过与之重复隐藏 */
  $('btnObNext').textContent=obStep===last?'完成，开始用':'下一步';
 }
 function finishOb(){setSetting('shell.onboardingDone','1');switchPage('home');toast('设置好了，选游戏开玩')}
@@ -1614,6 +1616,8 @@ function validCheatLines(code,type){
  return lines;
 }
 function renderCheats(){
+ var noGame=!selectedFileName; /* 7.22 没选游戏时添加/应用禁用, 不亮着像能点(同7.21空库口径) */
+ $('btnCheatAdd').disabled=noGame;$('btnCheatApply').disabled=noGame;
  $('cheatsGameName').textContent=selectedFileName?('当前游戏：'+selectedFileName):'还没选游戏，先选游戏再加金手指';
  var list=loadCheats();
  $('cheatList').innerHTML=list.length?list.map(function(c,i){
@@ -1621,7 +1625,7 @@ function renderCheats(){
    '<p>'+esc((CHEAT_TYPES.filter(function(t){return t[0]===c.type})[0]||[])[1]||c.type)+'</p><code>'+esc(c.code.replace(/\n/g,' / '))+'</code></div>'+
    '<label class="switch"><input type="checkbox" data-cheat-toggle="'+i+'"'+(c.enabled?' checked':'')+'><span></span></label>'+
    '<button class="mini-btn" data-cheat-del="'+i+'">删除</button></div>';
- }).join(''):'<p class="note">这个游戏还没加金手指。</p>';
+ }).join(''):(noGame?'<p class="note">还没选游戏，选了游戏再加金手指。</p>':'<p class="note">这个游戏还没加金手指。</p>');
  document.querySelectorAll('[data-cheat-toggle]').forEach(function(t){
   t.onchange=function(){var l=loadCheats();l[+t.dataset.cheatToggle].enabled=t.checked;saveCheats(l);
    $('cheatApplyTip').textContent=t.checked?'已打开，点「应用到内核」生效。先确认存过档。':'已关闭，点「应用到内核」生效。'};

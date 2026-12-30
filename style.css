@@ -893,3 +893,25 @@ body[data-orient="landscape"] #gameStatus{background:#0000008c;font-size:13px;li
 .big-btn:disabled{background:#e3e1ea;color:#8a8798;box-shadow:none;cursor:default}
 .opt:disabled,.mini-btn:disabled,.text-input:disabled{opacity:.45;cursor:default}
 .repo-full{word-break:break-all;margin-top:8px}
+
+/* 7.22 自查: 菜单退出截断 / 引导说明断词 / 条目居中断词 / 禁用淡字与关闭椭圆
+   菜单(仅竖屏): 原按钮padding13+字17, 内容约660>限高599, 末项退出只露顶边
+   须内滚且无提示; 改padding9+字16+标题收紧, 省约80, 全项一屏可见,
+   限高可滚保留作小屏兜底。菜单层非按键热区, 机身几何零动; 横屏规则
+   特异性更高(7px/14px)不受影响, 槽位钮单独保12px不被放大。
+   说明短语: .desc-seg整段nowrap, 只在·分隔处换行(软/阴影类断词消除)。
+   条目卡: 面板居中继承使条目名/元信息居中, 改左对齐; 开玩提示独立一行。
+   禁用幽灵钮: 原opacity.45使字淡到近乎看不见, 改同7.21大按钮浅灰口径。
+   关闭钮: icon-btn为返回文字设计(min-width64+padding16), ✕被拉成宽椭圆,
+   close-btn收成48正圆。内存占位符0x不被uppercase改成0X。 */
+body[data-orient="portrait"] .game-menu button{padding:9px 10px;font-size:16px}
+body[data-orient="portrait"] .game-menu .slot-row button{padding:6px 2px;font-size:12px}
+body[data-orient="portrait"] .game-menu-title{padding:6px 14px 2px}
+.desc-seg{white-space:nowrap}
+.desc-seg+.desc-seg:before{content:' · '}
+#gameLibrary .sub-card{text-align:left}
+#gameLibrary .sub-main{text-align:left}
+.lib-open-hint{margin-top:2px}
+.ghost-btn:disabled,.pg-follow:disabled{opacity:1;background:#e3e1ea;color:#8a8798;box-shadow:none;cursor:default}
+.icon-btn.close-btn{min-width:48px;width:48px;padding:0;border-radius:50%;flex:none}
+.mem-hex::placeholder{text-transform:none}
