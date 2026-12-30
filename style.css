@@ -872,3 +872,7 @@ body[data-orient="landscape"] #gameStatus{background:#0000008c;font-size:13px;li
    避免首帧/无JS时断词; 版本行'7.16预览'->'7.16 预览'与'空壳 预览'齐。 */
 .hc-cloud.c1{top:30%}
 .home-cover-main{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;padding:18px 0}
+
+/* 7.17 自查: 封面L/R贴卡顶缘观感被裁 -> 封面顶内边距12->18, L/R顶距卡顶3->9px; 装饰层非热区 */
+.home-cover{padding-top:18px}
+.hc-console{margin-top:8px}

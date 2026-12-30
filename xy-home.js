@@ -13,11 +13,11 @@
      icon 是字形（不引图片素材）。顺序即未用过时的默认序。 */
   var CATALOG = [
     { id: 'gba-frontend', name: 'GBA 前端', description: '横竖屏掌机前端\n1989 造型',
-      versionName: '7.16', entry: 'pick', icon: '✦' },
+      versionName: '7.17', entry: 'pick', icon: '✦' },
     { id: 'gba-accel', name: 'GBA 加速版', description: '自写加速版 · 画面快进\n音乐不变调',
-      versionName: '加速版1.1', entry: 'plugins', icon: '»' },
+      versionName: '加速版 1.1', entry: 'plugins', icon: '»' },
     { id: 'tvbox-compat', name: 'TVBox兼容', description: '导入自备配置 · 分类搜索\n直播，不内置源',
-      versionName: 'TVBox兼容1.0', entry: 'plugins', icon: '▣' }
+      versionName: 'TVBox兼容 1.0', entry: 'plugins', icon: '▣' }
   ];
 
   function catalog() { /* 回副本，外面改了不污染目录 */
