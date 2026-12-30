@@ -634,3 +634,16 @@ body[data-orient="landscape"][data-body-style="starnight"] .sel-start-btn{top:30
 #homeCoverSub{margin:10px 2px 0;font-size:13px;color:#666;text-align:center}
 body[data-ui-theme="carbon"] .home-cover{border-radius:2px}
 body[data-ui-theme="carbon"] #btnHomeContinue{border-radius:2px;background:#161616}
+
+/* 7.6候选 总经理P1：卡片说明不断词 + 抽屉四风格/四造型一屏可见 */
+.home-desc,.plugin-card p,.sub-card p,.ui-theme-main small,.ob-theme-card small{word-break:keep-all;overflow-wrap:anywhere;line-break:strict;text-wrap:pretty}
+#drawerUiThemeList,#drawerBodyStyleList{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#drawerUiThemeList .ui-theme-card,#drawerBodyStyleList .ui-theme-card{flex-direction:column;align-items:stretch;gap:6px;padding:10px;margin:0;min-height:118px}
+#drawerUiThemeList .ui-theme-preview,#drawerBodyStyleList .ui-theme-body-img{width:100%;height:44px}
+#drawerUiThemeList .ui-theme-main b,#drawerBodyStyleList .ui-theme-main b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#drawerUiThemeList .ui-theme-main small,#drawerBodyStyleList .ui-theme-main small{font-size:11px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#drawerUiThemeList .ui-theme-check,#drawerBodyStyleList .ui-theme-check{position:absolute}
+.plugin-drawer .theme-group-title{margin:14px 2px 8px}
+.drawer-scroll-hint{margin:0 2px 8px;font-size:12px;color:var(--sub)}
+#drawerUiThemeList .ui-theme-card,#drawerBodyStyleList .ui-theme-card{position:relative}
+#drawerUiThemeList .ui-theme-check,#drawerBodyStyleList .ui-theme-check{top:6px;right:6px;z-index:2}
