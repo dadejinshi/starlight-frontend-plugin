@@ -833,3 +833,14 @@ body[data-orient="landscape"] #gameStatus{background:#00000059;border-radius:7px
    电池: 背景伪元素宽132->104, 右缘118+104=222, B键左236, 间隙14(原重叠14); 横屏规则特异性更高不受影响。 */
 body[data-orient="portrait"] #gameStatus{background:#00000059;border-radius:7px;padding:1px 8px;height:16px;line-height:16px;font-size:12px;box-sizing:border-box}
 body[data-body-style="clear"] .body-frame:before{width:104px}
+
+/* 7.14 自查下一批: 透明壳电池避Select/十字下键背景 / 横屏状态行可读性
+   电池(仅竖屏背景伪元素, 热区几何不动): 相对机身left138/top588/76x88
+   =画布150-226 x 600-688。十字下键右138间隙12, B键左236间隙10,
+   Select/Start顶700间隙12, 十字右键底588间隙12; 原画布130-234x598-756
+   压下键8px、压Select整段。横屏电池规则独立不受影响。
+   横屏状态: 盒几何(left233/top326/450x16)与朝向不变, 只加深底衬
+   (#00000059->#0000008c)+字号12->13/行高14/加粗/亮字色/字距,
+   旋转后竖排呈现, 靠对比度与字重保可读, 不改几何。 */
+body[data-orient="portrait"][data-body-style="clear"] .body-frame:before{left:138px;top:588px;width:76px;height:88px;line-height:156px;font-size:10px;letter-spacing:0}
+body[data-orient="landscape"] #gameStatus{background:#0000008c;font-size:13px;line-height:14px;font-weight:700;color:#ffe9a8;letter-spacing:.5px;text-shadow:0 1px 2px #000}

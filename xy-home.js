@@ -13,7 +13,7 @@
      icon 是字形（不引图片素材）。顺序即未用过时的默认序。 */
   var CATALOG = [
     { id: 'gba-frontend', name: 'GBA 前端', description: '横竖屏掌机前端 · 1989 造型',
-      versionName: '7.13', entry: 'pick', icon: '✦' },
+      versionName: '7.14', entry: 'pick', icon: '✦' },
     { id: 'gba-accel', name: 'GBA 加速版', description: '自写加速版 · 画面快进音乐不变调',
       versionName: '加速版1.1', entry: 'plugins', icon: '»' },
     { id: 'tvbox-compat', name: 'TVBox兼容', description: '导入自备配置 · 分类搜索直播，不内置源',
