@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=40,CURRENT_NAME='7.8';
+var CURRENT_CODE=41,CURRENT_NAME='7.9';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -1033,7 +1033,8 @@ function noteFrame(mod,gen,ended){
   /* 探针只在ended回调内同步读(帧刚画完、合成清缓冲前)；纯诊断，黑也不判死 */
   if(!litSeen&&(endedFrameCount===1||endedFrameCount%30===0))probeCanvas();
   /* 真黑屏不掩盖也不误停：约5秒探针仍黑只把诊断写状态行，用户看得见、存读档不受影响 */
-  if(!litSeen&&endedFrameCount===300)diagStr();setStatus('运行中');
+  /* 7.9 必须加花括号：无花括号时 setStatus 每帧执行，存档/读档等临时提示刚写就被「运行中」覆盖 */
+  if(!litSeen&&endedFrameCount===300){diagStr();setStatus('运行中')}
  }
  if(watchdogTrippedGen===gen){
   if(frameCount>watchdogFrameCount)recoverWatchdog(mod,gen);
