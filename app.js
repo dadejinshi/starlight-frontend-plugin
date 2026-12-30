@@ -2,9 +2,9 @@ function xyMain(){
 'use strict';
 var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
-var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/index.json';
+var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=32,CURRENT_NAME='7.0';
+var CURRENT_CODE=33,CURRENT_NAME='7.1';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait','modern-body.jpg'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait','starnight-body.jpg'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape','landscape-body.jpg'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait','clear-body.jpg']]; /* 会议定版序：现代极简<星夜黑<横屏<透明壳；风格只管颜色字体圆角材质，造型只管边框按键外观纹理，共用布局几何热区 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -43,10 +43,11 @@ function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏�
  if(typeof applyOrientation==='function')applyOrientation();
 }
 /*APPLY-END*/
-function themeCard(t,on,previewCls,onclick){
+function themeCard(t,on,previewCls,onclick,imgSrc){
  var b=document.createElement('button');b.type='button';
  b.className='ui-theme-card'+(on?' on':'');
- b.innerHTML='<span class="ui-theme-preview '+previewCls+'"><i></i><i></i><i></i></span><span class="ui-theme-main"><b>'+t[1]+'</b><small>'+t[2]+'</small></span><span class="ui-theme-check">'+(on?'✓':'')+'</span>';
+ var preview=imgSrc?'<img class="ui-theme-body-img" src="'+imgSrc+'" alt="">':'<span class="ui-theme-preview '+previewCls+'"><i></i><i></i><i></i></span>';
+ b.innerHTML=preview+'<span class="ui-theme-main"><b>'+t[1]+'</b><small>'+t[2]+'</small></span><span class="ui-theme-check">'+(on?'✓':'')+'</span>';
  b.onclick=onclick;return b;
 }
 function renderUiThemes(){
@@ -61,7 +62,7 @@ function renderBodyStyles(){
  ['drawerBodyStyleList'].forEach(function(id){
   var box=$(id);if(!box)return;box.innerHTML='';
   BODY_STYLES.forEach(function(t){
-   box.appendChild(themeCard(t,settings.bodyStyle===t[0],'pv-body-'+t[0],function(){previewBodyStyle(t)}));
+   box.appendChild(themeCard(t,settings.bodyStyle===t[0],'pv-body-'+t[0],function(){previewBodyStyle(t)},t[4]));
   });
  });
 }
@@ -627,8 +628,8 @@ function importLocalPlugin(file){
 
 /* 首次引导六步：风格/造型两维（与插件内菜单主题同一套），之后方向/按键/更新/选文件 */
 var OB=[
- {title:'选界面风格',desc:'只管页面颜色、圆角和排布。之后在游戏页下巴「菜单→主题」里换，点选先预览、确认才保存。',kind:'ui'},
- {title:'选机身造型',desc:'只管机身长相，图片就是真机身贴图。之后在游戏页下巴「菜单→主题」里换，点选先预览、确认才保存。',kind:'body'},
+ {title:'选界面风格',desc:'只管页面颜色、圆角和排布，引导里点选即保存。之后在游戏页下巴「菜单→主题」里换，先预览、确认才保存。',kind:'ui'},
+ {title:'选机身造型',desc:'只管机身长相，图片就是真机身贴图，引导里点选即保存。之后在游戏页下巴「菜单→主题」里换，先预览、确认才保存。',kind:'body'},
  {title:'默认方向',desc:'选横屏造型会自动横屏；自动依赖系统/空壳旋转。',key:'orientation',opts:ORIENTS},
  {title:'按键大小',desc:'手大选大，游戏页按键整体放大。',key:'keySize',opts:KEYSIZES},
  {title:'更新方式',desc:'插件更新不用重装应用，自动更新最省事。',key:'updateMode',opts:UPDATES},

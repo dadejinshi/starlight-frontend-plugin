@@ -379,6 +379,7 @@ body[data-ui-theme="carbon"]{--pagebg:#ffffff;--surface:#ffffff;--line:#d8dde3;-
 .ui-theme-preview{width:54px;height:72px;flex:none;border-radius:10px;padding:8px 7px;display:flex;flex-direction:column;gap:6px;background:#f4f6f9;border:1px solid #e6eaf0}
 .ui-theme-preview i{display:block;height:12px;border-radius:6px;background:#fff;box-shadow:0 1px 4px #0001}
 .ui-theme-preview i:first-child{height:8px;width:60%;background:#c9d2e0;box-shadow:none}
+.ui-theme-body-img{width:54px;height:72px;flex:none;border-radius:10px;object-fit:cover;object-position:center 18%;border:1px solid #e6eaf0;background:#e8e8e4}
 .pv-material{border-radius:16px;background:#eef2f7}.pv-material i{border-radius:99px}
 .pv-fluent{border-radius:6px;background:#f5f7fa}.pv-fluent i{border-radius:3px;border:1px solid #dde3ec;box-shadow:none}
 .pv-carbon{border-radius:0;background:#fff}.pv-carbon i{border-radius:0;border:1px solid #d8dde3;box-shadow:none}.pv-carbon i:first-child{background:#7292c4;width:5px;height:14px}
