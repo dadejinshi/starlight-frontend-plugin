@@ -559,3 +559,18 @@ body[data-ui-theme="material"] #bottomNav button.on{background:#eee6e9}
 .ob-theme-card .ui-theme-preview{margin:2px auto}
 .ob-body-img{width:100%;height:118px;object-fit:cover;object-position:center 18%;border-radius:12px;display:block;background:#e8e8e4}
 .ob-check{font-size:12px;font-weight:700;color:var(--accent)}
+
+/* —— 7.3 P0/P1：菜单触摸 + 星夜黑可见性（只动 starnight，不回归 clear/modern/landscape 与 16 组合） ——
+   菜单/重试在 #canvas 内：touch-action manipulation 防双击缩放延迟与手势取消，菜单保留纵向滚动 */
+.game-menu{touch-action:pan-y}
+.game-menu button,#btnRetryGame{touch-action:manipulation}
+/* 星夜黑：6.8 贴图版把覆盖键设 transparent 只靠印刷键，黑底上 L/R 不可见、Select/Start 极淡（7.2 截图）。
+   改半透明深底+金描边+可见文字；半透明保留印刷键透出，错位时双影风险靠截图复验（见 acc73 清单） */
+body[data-body-style="starnight"] .lr-btn{background:linear-gradient(180deg,#343438d9,#171718d9);color:#ecd9a8;border-color:#a69060;box-shadow:inset 0 0 0 1px #a6906088,0 3px 8px #000a;text-shadow:0 1px 2px #000}
+body[data-body-style="starnight"] .sel-start-btn{background:linear-gradient(180deg,#2c2c2ed9,#171718d9);color:#ecd9a8;border-color:#a69060;box-shadow:inset 0 0 0 1px #a6906088,0 4px 10px #000a;text-shadow:0 1px 2px #000}
+/* 下巴胶囊：top 816->808 上移 8（高 58，底 874->866，避下沿裁切；与印刷胶囊错位风险截图复验），底/描边/文字提亮 */
+body[data-body-style="starnight"]:not([data-orient="landscape"]) .chin-btn{top:808px!important}
+body[data-body-style="starnight"] .chin-btn{background:linear-gradient(180deg,#2e2e30d9,#141415d9);color:#ecd9a8;border-color:#a6906066;box-shadow:inset 0 1px 0 #a6906088,0 -4px 14px #000a;text-shadow:0 1px 2px #000}
+body[data-body-style="starnight"] .chin-btn[data-action="MENU"]{background:linear-gradient(180deg,#3a3424e6,#1c1913e6);color:#f5e3b0;border-color:#c9ab6a}
+/* 星夜黑+强制横屏：下巴/Select/Start 回横屏几何（旧 816/724 在 412 高画布外，菜单够不着）；不在 16 组合内 */
+body[data-orient="landscape"][data-body-style="starnight"] .sel-start-btn{top:300px!important}

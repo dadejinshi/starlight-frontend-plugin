@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=34,CURRENT_NAME='7.2';
+var CURRENT_CODE=35,CURRENT_NAME='7.3';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait','modern-body.jpg'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait','starnight-body.jpg'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape','landscape-body.jpg'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait','clear-body.jpg']]; /* 会议定版序：现代极简<星夜黑<横屏<透明壳；风格只管颜色字体圆角材质，造型只管边框按键外观纹理，共用布局几何热区 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -23,6 +23,26 @@ var pages={};['onboarding','home','plugins','settings','gba-settings','pick','ga
 function getSetting(k,d){try{if(hasShell&&Shell.getSetting)return Shell.getSetting(k,d)||d;var v=localStorage.getItem('xy.'+k);return v===null?d:v}catch(e){return d}}
 function setSetting(k,v){try{if(hasShell&&Shell.setSetting)Shell.setSetting(k,String(v));else localStorage.setItem('xy.'+k,String(v))}catch(e){}}
 function toast(msg){var t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.add('hidden')},2200)}
+/* 7.3 P0：#canvas 内按钮（游戏菜单/重试）不能只靠 click——SDL/Emscripten 在 #canvas 冒泡层
+   touchstart preventDefault 吞 click（7.2 云手机探针实证 pointerdown/up 落点正常、click 不生成）。
+   改 pointerdown 触发（与下巴键一致）；click 只留键盘/无障碍路径（detail===0），
+   且 pointerdown 后 700ms 内的 click 一律抑制，防 stopPropagation 放行 touch 后 click 复活双触发。
+   touchstart/touchend 在按钮层 stopPropagation（不 preventDefault）阻断冒泡到 #canvas。 */
+function bindTap(el,fn){
+ if(!el)return;
+ el.addEventListener('pointerdown',function(e){
+  if(e.isPrimary===false||(e.button!==undefined&&e.button>0))return;
+  e.preventDefault();el._tapAt=Date.now();fn.call(el,e);
+ });
+ el.onclick=function(e){
+  if(e&&e.detail!==0)return; /* 鼠标/触摸 click 已由 pointerdown 处理 */
+  if(Date.now()-(el._tapAt||0)<700)return;
+  fn.call(el,e);
+ };
+ ['touchstart','touchend'].forEach(function(ev){
+  el.addEventListener(ev,function(e){e.stopPropagation()},{passive:true});
+ });
+}
 
 /*APPLY-BEGIN*/
 function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏差异 > 插件层 */
@@ -98,7 +118,10 @@ function closeDrawer(confirm){
  drawerResume=false;
 }
 function bindDrawer(){
- var start=null,longTimer=null;
+ var start=null,tStart=null,longTimer=null;
+ /* 左滑呼出统一出口：pointer/touch 双路径谁先达阈值谁呼出，并清掉另一路跟踪防同手势双触发/关后重开 */
+ function swipeOpen(){start=null;tStart=null;openDrawer()}
+ function swipeExcluded(t){return !!(t&&t.closest&&t.closest('[data-key],.chin-btn,button,input,select,textarea,a,.game-menu,.plugin-drawer,.tune-backdrop'))}
  document.addEventListener('pointerdown',function(e){
   if(drawerOpen())return;
   var ae=document.activeElement;
@@ -112,18 +135,57 @@ function bindDrawer(){
    document.addEventListener('pointerup',function(){clearTimeout(longTimer);longTimer=null},{once:true});
    return;
   }
-  /* 左滑辅助：只限左边缘非按键区，达阈值才呼出 */
-  if(e.clientX>28)return;
-  if(e.target.closest&&e.target.closest('[data-key],.chin-btn,button,input,select,textarea,a'))return;
-  start={id:e.pointerId,x:e.clientX,y:e.clientY};
+  /* 左滑辅助：只限左边缘非按键区，达阈值才呼出。
+     7.3：边缘 28->36、阈值 52->32（7.2 实测 pointercancel 时 dx 约 34 未达 52 呼不出） */
+  if(e.isPrimary===false)return;
+  if(e.clientX>36)return;
+  if(swipeExcluded(e.target))return;
+  start={id:e.pointerId,x:e.clientX,y:e.clientY,lastDx:0,lastDy:0};
  },true);
  document.addEventListener('pointermove',function(e){
   if(!start||e.pointerId!==start.id)return;
   var dx=e.clientX-start.x,dy=e.clientY-start.y;
+  start.lastDx=dx;start.lastDy=dy;
   if(Math.abs(dy)>70){start=null;return}
-  if(dx>=52){start=null;openDrawer()}
+  if(dx>=32)swipeOpen();
  },true);
- ['pointerup','pointercancel'].forEach(function(ev){document.addEventListener(ev,function(e){if(start&&e.pointerId===start.id)start=null},true)});
+ /* pointercancel（系统手势/WebView 接管）时用最后跟踪的 lastDx 兜底：>=28 且纵向不离谱也呼出；
+    pointerup 同理（快滑 move 事件可能只到 28~31）。
+    7.3 补修：慢滑 300-800ms 实证 pointermove dx=19 即 pointercancel（未达 28 兜底），
+    但 touchmove 继续——故加 touch 兜底（下），pointercancel 只清 pointer 路径不清 touch 路径。 */
+ ['pointerup','pointercancel'].forEach(function(ev){document.addEventListener(ev,function(e){
+  if(!start||e.pointerId!==start.id)return;
+  var dx=Math.max(start.lastDx,e.clientX-start.x),dy=(ev==='pointercancel'?start.lastDy:e.clientY-start.y); /* cancel 时坐标不可靠，用跟踪值 */
+  start=null;
+  if(dx>=28&&Math.abs(dy)<=70)swipeOpen();
+ },true)});
+ /* touch 兜底（只观察不 preventDefault、passive，不挡系统返回手势/滚动，不设左边缘 touch-action:none）：
+    起点左边缘 36 内、排除按键/按钮/菜单/抽屉/微调区，dx>=32 且 |dy|<=70 呼出，touchend/cancel dx>=28 兜底 */
+ document.addEventListener('touchstart',function(e){
+  if(drawerOpen()||tStart)return;
+  var ae=document.activeElement;
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'))return;
+  var t=e.changedTouches&&e.changedTouches[0];if(!t||t.clientX>36)return;
+  if(swipeExcluded(e.target))return;
+  tStart={id:t.identifier,x:t.clientX,y:t.clientY,lastDx:0,lastDy:0};
+ },{capture:true,passive:true});
+ document.addEventListener('touchmove',function(e){
+  if(!tStart)return;
+  for(var i=0;i<e.changedTouches.length;i++){var t=e.changedTouches[i];if(t.identifier!==tStart.id)continue;
+   var dx=t.clientX-tStart.x,dy=t.clientY-tStart.y;
+   tStart.lastDx=dx;tStart.lastDy=dy;
+   if(Math.abs(dy)>70){tStart=null;return}
+   if(dx>=32&&Math.abs(dy)<=70)swipeOpen();
+   return}
+ },{capture:true,passive:true});
+ ['touchend','touchcancel'].forEach(function(ev){document.addEventListener(ev,function(e){
+  if(!tStart)return;
+  for(var i=0;i<e.changedTouches.length;i++){var t=e.changedTouches[i];if(t.identifier!==tStart.id)continue;
+   var dx=Math.max(tStart.lastDx,t.clientX-tStart.x),dy=(ev==='touchcancel'?tStart.lastDy:t.clientY-tStart.y);
+   tStart=null;
+   if(dx>=28&&Math.abs(dy)<=70)swipeOpen();
+   return}
+ },{capture:true,passive:true})});
  $('drawerBackdrop').addEventListener('pointerdown',function(e){e.preventDefault();closeDrawer(false)});
  $('btnDrawerClose').onclick=function(){closeDrawer(false)};
  $('btnDrawerConfirm').onclick=function(){closeDrawer(true)};
@@ -355,7 +417,20 @@ function switchPage(name){
  if(name==='gba-settings')renderGameProfile();
  if(name==='home'||name==='pick'){schedulePreload();try{refreshRomCacheInfo()}catch(e){}}
 }
+/* 7.3 P0：系统返回先关层、不退页。空壳回调前已弹一层栈（target=弹后栈顶），
+   若只关菜单不补栈，下次返回会再弹一层跳过本页（如 game->pick 后再返回直接 home）。
+   故关层后按 currentPage 补栈：Shell.setPage 语义同名截断/新名压栈，
+   仅当映射后 currentPage 与 target 不同才补（相同说明栈顶已是本页，补了反而同名截断误删中间页）；
+   drawer 在 home 开、target=start 时映射同为 start，跳过不补。 */
+function restoreShellPage(target){
+ var cur=currentPage==='home'?'start':currentPage;
+ if(cur===target)return;
+ if(hasShell&&Shell.setPage)try{Shell.setPage(cur)}catch(e){}
+}
 window.onShellBack=function(target){
+ if(drawerOpen()){closeDrawer(false);restoreShellPage(target);return}
+ if(!$('tuneBackdrop').classList.contains('hidden')){closeTune();if(currentPage==='game')resumeEmu();restoreShellPage(target);return}
+ if(currentPage==='game'&&!$('gameMenu').classList.contains('hidden')){closeGameMenu(true);restoreShellPage(target);return}
  var map={start:'home',home:'home',pick:'pick',game:'game',plugins:'plugins',settings:'settings','gba-settings':'gba-settings',cheats:'cheats',memory:'memory'};
  switchPage(map[target]||'home');
 };
@@ -1772,7 +1847,7 @@ function init(){
   /* 6.1 首帧优先：条目/设置渲染推到启动之后，不挡载入 */
   setTimeout(function(){try{touchLastPlayed()}catch(e){}try{applySettings()}catch(e){}},0);
  };
- $('btnRetryGame').onclick=function(){if(this.dataset.mode==='pick')switchPage('pick');else startGame()};
+ bindTap($('btnRetryGame'),function(){if(this.dataset.mode==='pick')switchPage('pick');else startGame()}); /* #canvas 内，click 会被 SDL 吞，走 bindTap */
  $('btnSaveRepo').onclick=function(){
   var v=$('repoInput').value.trim();
   if(v.indexOf('https://')!==0){$('repoTip').textContent='仓库地址要是 https 开头，没保存。';return}
@@ -1827,7 +1902,10 @@ function init(){
  var foBtn=$('btnLibFavOnly');if(foBtn)foBtn.onclick=function(){libPrefs.favOnly=!libPrefs.favOnly;saveLibPrefs();renderLibrary()};
  $('btnGameMenu').addEventListener('pointerdown',function(e){e.preventDefault();
   if($('gameMenu').classList.contains('hidden'))openGameMenu();else closeGameMenu(true)});
- document.querySelectorAll('#gameMenu button').forEach(function(b){b.onclick=function(){
+ /* 7.3 P0：菜单在 #canvas 内，按钮改 bindTap（pointerdown 触发+抑制 click），
+    容器层再 stopPropagation touch 阻断冒泡到 #canvas（不 preventDefault，保留滚动/click 生成后被抑制） */
+ ['touchstart','touchend'].forEach(function(ev){$('gameMenu').addEventListener(ev,function(e){e.stopPropagation()},{passive:true})});
+ document.querySelectorAll('#gameMenu button').forEach(function(b){bindTap(b,function(){
   var m=b.dataset.menu;
   if(m==='continue'){closeGameMenu(true);setStatus('运行中 · 按任意键')}
   else if(m==='save'||m==='load'||m==='undo'){
@@ -1846,7 +1924,7 @@ function init(){
   else if(m==='settings'){closeGameMenu(false);gbaSetFrom='game';switchPage('gba-settings')}
   else if(m==='back'){closeGameMenu(false);memResetSession();resumeEmu();goBack('pick')}
   else{closeGameMenu(false);memResetSession();resumeEmu();goBack('home')}
- }});
+ })});
  $('btnCheatsBack').onclick=function(){switchPage('game');resumeEmu()};
  $('btnCheatAdd').onclick=function(){
   var name=$('cheatName').value.trim(),code=$('cheatCode').value;
