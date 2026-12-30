@@ -844,3 +844,17 @@ body[data-body-style="clear"] .body-frame:before{width:104px}
    旋转后竖排呈现, 靠对比度与字重保可读, 不改几何。 */
 body[data-orient="portrait"][data-body-style="clear"] .body-frame:before{left:138px;top:588px;width:76px;height:88px;line-height:156px;font-size:10px;letter-spacing:0}
 body[data-orient="landscape"] #gameStatus{background:#0000008c;font-size:13px;line-height:14px;font-weight:700;color:#ffe9a8;letter-spacing:.5px;text-shadow:0 1px 2px #000}
+
+/* 7.15 自查下一批: 封面扬声器点阵右缘被裁 / L/R压机身标题 / 文案断词
+   扬声器: 原34x18在136内容宽里被flex压到28, 28非8px点阵整数倍, 右列点被裁;
+   改32x16(4x2整格)+flex:none, Select/Start内边距10->8、行距10->8腾宽,
+   合计约128居中, 两侧各约4px余量。封面装饰层, 非热区。
+   L/R: 原top-7/高16, 底缘距标题行仅1px(+阴影压字); 改top-9/高14/行高14,
+   底缘上提5px, 距标题5px(实测), 顶缘仍在封面卡内。封面装饰层, 非热区。
+   断词: 副文案与三卡说明在词组前加显式换行(app.js/xy-home.js),
+   此处pre-line生效; 行宽按412视口实测, 第一行均为原第一行不超宽。 */
+.hc-speaker{flex:none;width:32px;height:16px}
+.hc-sel{gap:8px}
+.hc-sel span{padding:3px 8px}
+.hc-lr{top:-9px;height:14px;line-height:14px}
+#homeCoverSub,.home-desc,.plugin-card p{white-space:pre-line}

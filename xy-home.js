@@ -12,11 +12,11 @@
      entry 是点卡去向（pick=本插件选游戏页，plugins=插件管理页，不假装能直开别的插件）；
      icon 是字形（不引图片素材）。顺序即未用过时的默认序。 */
   var CATALOG = [
-    { id: 'gba-frontend', name: 'GBA 前端', description: '横竖屏掌机前端 · 1989 造型',
-      versionName: '7.14', entry: 'pick', icon: '✦' },
-    { id: 'gba-accel', name: 'GBA 加速版', description: '自写加速版 · 画面快进音乐不变调',
+    { id: 'gba-frontend', name: 'GBA 前端', description: '横竖屏掌机前端\n1989 造型',
+      versionName: '7.15', entry: 'pick', icon: '✦' },
+    { id: 'gba-accel', name: 'GBA 加速版', description: '自写加速版 · 画面快进\n音乐不变调',
       versionName: '加速版1.1', entry: 'plugins', icon: '»' },
-    { id: 'tvbox-compat', name: 'TVBox兼容', description: '导入自备配置 · 分类搜索直播，不内置源',
+    { id: 'tvbox-compat', name: 'TVBox兼容', description: '导入自备配置 · 分类搜索\n直播，不内置源',
       versionName: 'TVBox兼容1.0', entry: 'plugins', icon: '▣' }
   ];
 
