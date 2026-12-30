@@ -77,7 +77,7 @@
       </div>
       <div id="importOnlineBox">
         <div class="set-label">粘贴插件仓库链接</div>
-        <input id="subUrlInput" class="text-input" type="url" spellcheck="false" placeholder="https://github.com/作者/仓库">
+        <input id="subUrlInput" class="text-input" type="url" spellcheck="false" aria-label="订阅仓库链接" placeholder="https://github.com/作者/仓库">
         <button id="btnSubImport" class="big-btn">导入并校验</button>
         <div id="subAddTip" class="note"></div>
       </div>
@@ -95,7 +95,7 @@
       <button id="btnCheckUpdate" class="big-btn">检查插件更新</button>
       <div id="updateStatus" class="update-status hidden" role="status"></div>
       <div class="set-label">仓库地址</div>
-      <input id="repoInput" class="text-input" type="url" spellcheck="false">
+      <input id="repoInput" class="text-input" type="url" spellcheck="false" aria-label="插件仓库地址">
       <p class="note repo-full" id="repoFull"></p>
       <button id="btnSaveRepo" class="ghost-btn wide">保存仓库地址</button>
       <div id="repoTip" class="note"></div>
@@ -256,12 +256,12 @@
     <section class="set-card">
       <div class="set-title">添加金手指</div>
       <div class="set-label">名称</div>
-      <input id="cheatName" class="text-input" placeholder="如 无限金钱">
+      <input id="cheatName" class="text-input" aria-label="金手指名称" placeholder="如 无限金钱">
       <div class="set-label">类型</div>
       <div class="opt-grid" id="cheatTypeOpts"></div>
       <label class="cheat-master"><input type="checkbox" id="cheatMaster"> 这是主码（Master / Enable）</label>
       <div class="set-label">代码（每行一条，可多行粘贴）</div>
-      <textarea id="cheatCode" class="text-input cheat-code" rows="4" spellcheck="false" placeholder="82025BFE 423F"></textarea>
+      <textarea id="cheatCode" class="text-input cheat-code" rows="4" spellcheck="false" aria-label="金手指代码" placeholder="82025BFE 423F"></textarea>
       <div id="cheatTip" class="note"></div>
       <button id="btnCheatAdd" class="big-btn">添加（默认关闭）</button>
     </section>
@@ -283,13 +283,13 @@
       <div class="set-title">读 / 写 / 冻结</div>
       <p class="set-desc">地址和值都填十六进制。常用域：EWRAM 02000000–0203FFFF、IWRAM 03000000–03007FFF。ROM/BIOS 只读、拒写；MMIO 硬件寄存器写前二次确认。首次写入前自动备槽 9。</p>
       <div class="set-label">地址（十六进制）</div>
-      <input id="memAddr" class="text-input mem-hex" spellcheck="false" autocapitalize="characters" placeholder="0x02000000">
+      <input id="memAddr" class="text-input mem-hex" spellcheck="false" autocapitalize="characters" aria-label="内存地址" placeholder="0x02000000">
       <div class="set-label">位宽</div>
       <div class="opt-grid" id="memSizeOpts"></div>
       <button id="btnMemRead" class="big-btn">读取</button>
       <div id="memReadResult" class="mem-result" role="status">还没读</div>
       <div class="set-label">要写入 / 冻结的值（十六进制）</div>
-      <input id="memValue" class="text-input mem-hex" spellcheck="false" autocapitalize="characters" placeholder="如 423F">
+      <input id="memValue" class="text-input mem-hex" spellcheck="false" autocapitalize="characters" aria-label="内存值" placeholder="如 423F">
       <div class="mem-row">
         <button id="btnMemWrite" class="big-btn inline">写入</button>
         <button id="btnMemFreezeAdd" class="big-btn inline">加入冻结表</button>
