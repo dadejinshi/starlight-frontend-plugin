@@ -3,7 +3,7 @@ function xyMain(){
 var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=68,CURRENT_NAME='7.36';
+var CURRENT_CODE=69,CURRENT_NAME='7.37';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -266,7 +266,7 @@ function renderGbaSettings(){
  });
 }
 function loadSettings(){ /* 7.34 存量坏设置清洗: 非法枚举回默认、数值钳制、开关归一、仓库地址非法回默认仓, 防无选中/滑杆乱值 */
- var defs={};Object.keys(settings).forEach(function(k){defs[k]=settings[k];settings[k]=getSetting(k,settings[k])});
+ var defs={},raw={};Object.keys(settings).forEach(function(k){defs[k]=settings[k];raw[k]=getSetting(k,'');settings[k]=getSetting(k,settings[k])});
  var enums={uiTheme:UI_THEMES,bodyStyle:BODY_STYLES,orientation:ORIENTS,keySize:KEYSIZES,updateMode:UPDATES,
   speedGear:[['2'],['3'],['4']],turboPeriod:[['10'],['6'],['4']],screenFilter:[['nearest'],['smooth'],['retro']]};
  Object.keys(enums).forEach(function(k){if(!enums[k].some(function(o){return o[0]===String(settings[k])}))settings[k]=defs[k];else settings[k]=String(settings[k])});
@@ -276,6 +276,8 @@ function loadSettings(){ /* 7.34 存量坏设置清洗: 非法枚举回默认、
  var repoInfo=parseRepoUrl(settings.repoUrl);
  if(repoInfo)settings.repoUrl=repoInfo.manifest;
  else if(!/^https:\/\/[^\s]+\.json(?:\?[^\s]*)?$/.test(settings.repoUrl||''))settings.repoUrl=DEFAULT_REPO;
+ /* 7.37 清洗结果回写存储: 原先只改内存, 坏值(bogus/999/未归一仓库地址)每次启动反复清洗、别的读取方仍拿到坏值; 只回写已存且被改的键, 未存的不凭空建键 */
+ Object.keys(settings).forEach(function(k){if(raw[k]!==''&&String(raw[k])!==String(settings[k]))setSetting(k,settings[k])});
 }
 /*PERGAME-BEGIN*/
 /* 逐游戏配置、只存差异：插件(settings) → 逐游戏(game.<名>.<key>)，空串=跟随插件；
@@ -1774,11 +1776,16 @@ function buildCheatsText(list){
 function applyCheats(){
  var tip=$('cheatApplyTip'),list=loadCheats();
  if(!emu||!gameRunning){tip.textContent='游戏还没运行：金手指已按游戏保存，进游戏后再点应用。';return}
- try{try{emu.saveStateSlot(9)}catch(e){} /* 开前自动备一槽，失败不阻断 */
+ try{ /* 7.37 槽9是金手指/内存共用的改前备份: 本会话只备最早一次(memBackupDone共用标记, 新游戏memResetSession清), 后来者不覆盖先备的, 防互相毁备份; 合成ROM验不了新槽号故不引入新槽 */
+  if(!memBackupDone){try{if(emu.saveStateSlot(9))memBackupDone=true}catch(e){}} /* 开前自动备一槽，失败不阻断 */
   var base=(effectiveGameName()||'game').replace(/\.[^.]+$/,'').replace(/[^\w.\-\u4e00-\u9fff]/g,'_');
   emu.FS.writeFile('/data/cheats/'+base+'.cheats',new TextEncoder().encode(buildCheatsText(list)));
-  var ok=emu.autoLoadCheats&&emu.autoLoadCheats(); if(emu.FSSync)emu.FSSync().catch(function(){});
-  tip.textContent=ok?'已应用到内核。没生效的话重进一次游戏。':'已写入内核，自动加载没确认；重进一次游戏生效。';
+  var ok=emu.autoLoadCheats&&emu.autoLoadCheats();
+  var doneTip=ok?'已应用到内核。没生效的话重进一次游戏。':'已写入内核，自动加载没确认；重进一次游戏生效。';
+  /* 7.37 落盘确认后才报已应用: 原先FSSync没等就报成功, 关掉可能丢还以为存好了(同doSave口径) */
+  if(emu.FSSync){tip.textContent='正在应用并落盘…';
+   emu.FSSync().then(function(){tip.textContent=doneTip},function(){tip.textContent='已应用到内核，但没落盘，关掉可能丢，请再点一次应用。'});
+  }else tip.textContent=doneTip;
  }catch(e){tip.textContent='应用失败：'+(e&&e.message?e.message:e)}
 }
 
@@ -1871,7 +1878,7 @@ function memRead(addr,size){
   return {ok:true,code:'ok',value:(memRawRead(gate.probe,addr,size)>>>0)&mask,region:chk.region};
  }catch(e){return {ok:false,code:'kernel-error',msg:'内核读取失败：'+(e&&e.message?e.message:e)}}
 }
-function memEnsureBackup(){ /* 首次写/冻结前备槽 9，同会话只备一次；备不成不写 */
+function memEnsureBackup(){ /* 首次写/冻结前备槽 9，与金手指共用 memBackupDone 只备本会话最早一次不互相覆盖；备不成不写 */
  if(memBackupDone)return true;
  try{if(emu&&typeof emu.saveStateSlot==='function'&&emu.saveStateSlot(9)){memBackupDone=true;return true}}catch(e){}
  return false;
