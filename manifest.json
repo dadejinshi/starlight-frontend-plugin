@@ -1,10 +1,10 @@
 {
-  "versionCode": 40,
-  "versionName": "7.8",
+  "versionCode": 41,
+  "versionName": "7.9",
   "files": {
     "index.html": "73286b27c09298533cc3c990a335ec25a195661f5ec44eb467687f1c5de6305f",
     "style.css": "446cf2371687094225409d726f8978c32717c9f3e7a8477c5512ffc802739641",
-    "app.js": "56bc7517fbb7bea12e73c200c92119e96145199cf9ff4ba5def2b69faa2eb0ab",
+    "app.js": "6ded7d4300ad41d3c69d4e6ad4030f7e78d636e6f6bbe91fdb0f96f3557b678e",
     "xy-library.js": "9ed25d8179ffcc935033e619ab88da26bd08f2e439525af6fa96a9116a8c2744",
     "xy-input.js": "629ee016fdf615f4eac64caf8fbc4c85cf5cf9d3ce7196490b8308c3b2236633",
     "xy-display.js": "0e09e5c5420585bb907a54abdfb1b439cfd955430317eb9f4a86ebc40d213149",
