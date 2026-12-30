@@ -945,3 +945,15 @@ body[data-orient="portrait"] .game-menu-title{padding:6px 14px 2px}
 
 /* 7.25 desc-sep整段nowrap贴住前段, 防·落行首 */
 .desc-sep{white-space:nowrap}
+
+/* 7.26 自查: 提示条挡点击 / 引导选中卡高跳动 / 首页月亮偏小
+   toast原bottom104+z30且可点, 2.2秒内盖住卡片挡点击(7.25首页截图
+   盖住TVBox版本行); 改pointer-events:none只展示不拦触摸, bottom收
+   到底栏上方84+安全区。引导已选行常驻占位, 未选visibility:hidden,
+   点选切换时卡片高度不变、行内等高。首页brand月亮20px对34px标题
+   偏小且偏上, 放大到26px并下移对齐标题中线, 星标同步右移。 */
+#toast{pointer-events:none;bottom:calc(84px + env(safe-area-inset-bottom))}
+.ob-check{display:block;min-height:18px}
+.ob-check.off{visibility:hidden}
+#page-home .brand .moon{width:26px;height:26px;box-shadow:8px 3px 0 0 #d9b97e;top:5px}
+#page-home .brand .tstar2{left:40px;top:-2px}

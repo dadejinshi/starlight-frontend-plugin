@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=57,CURRENT_NAME='7.25';
+var CURRENT_CODE=58,CURRENT_NAME='7.26';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -769,7 +769,7 @@ function renderObTheme(s){
  (s.kind==='ui'?UI_THEMES:BODY_STYLES).forEach(function(t){
   var on=s.kind==='ui'?settings.uiTheme===t[0]:settings.bodyStyle===t[0];
   var b=document.createElement('button');b.type='button';b.className='ob-theme-card'+(on?' on':'');
-  b.innerHTML=(s.kind==='body'?miniConsoleHTML(t[0]):'<span class="ui-theme-preview pv-'+t[0]+'"><i class="pv-top"></i><i class="pv-title"></i><i class="pv-card"></i><i class="pv-btn"></i></span>')+'<b>'+t[1]+'</b><small>'+segDesc(t[2])+'</small>'+(on?'<span class="ob-check">✓ 已选</span>':'');
+  b.innerHTML=(s.kind==='body'?miniConsoleHTML(t[0]):'<span class="ui-theme-preview pv-'+t[0]+'"><i class="pv-top"></i><i class="pv-title"></i><i class="pv-card"></i><i class="pv-btn"></i></span>')+'<b>'+t[1]+'</b><small>'+segDesc(t[2])+'</small><span class="ob-check'+(on?'':' off')+'" aria-hidden="'+(on?'false':'true')+'">✓ 已选</span>'; /* 7.26 已选行常驻占位(未选visibility:hidden), 切换选中卡高不跳、行内等高 */
   b.onclick=function(){
    if(s.kind==='ui'){settings.uiTheme=t[0];setSetting('uiTheme',t[0])}
    else{settings.bodyStyle=t[0];settings.orientation=t[3];setSetting('bodyStyle',t[0]);setSetting('orientation',t[3])}
