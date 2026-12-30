@@ -1,15 +1,15 @@
 {
-  "versionCode": 60,
-  "versionName": "7.28",
+  "versionCode": 61,
+  "versionName": "7.29",
   "files": {
-    "index.html": "23375846dca15d86a65f4b15734251b82c236470e487bf494339f604b4c62730",
-    "style.css": "2788ad35b7ab7515a36bacd0914f8393854208eb567bd678a576be1978f25c37",
-    "app.js": "82580e7cd33cf3523d340872abc01362ac9b03da30cd7473cf2a3113fb450d7c",
+    "index.html": "b368c0d5ad35f115e1d59c73945257c2a15e65895ee02966e6415cd5e9b23bf2",
+    "style.css": "9f07ab71cf71ef090eb27da7ba19a820a71d28e1779cd0d7dcfae41fd9d9e492",
+    "app.js": "de05eaa2e73566a997e5df1b246148144afd07e1f098dfd10c40b66963999f5e",
     "xy-library.js": "9ed25d8179ffcc935033e619ab88da26bd08f2e439525af6fa96a9116a8c2744",
     "xy-input.js": "629ee016fdf615f4eac64caf8fbc4c85cf5cf9d3ce7196490b8308c3b2236633",
     "xy-display.js": "0e09e5c5420585bb907a54abdfb1b439cfd955430317eb9f4a86ebc40d213149",
     "xy-fastload.js": "4666e1f59bad357cbfc80afdf57766d74d8ff914619d5fae03eb8b9a0c22caee",
-    "xy-home.js": "0e86013791ed16f82c5e021e567ab8ec1f886717ceb572e1eaac2495b82a154b",
+    "xy-home.js": "ab3ce6f4af4bb78895785070ad488b468c10fb595bdb3565c81fd0728d022962",
     "mgba.js": "18a379a8a316c58fff601253673862d3c9015adb5adc318e2b395c7cc7ec6c0c",
     "mgba.wasm": "bed02835f672a48b8be59f4e4cd65594109f2b54f30100539c6fd12c022d4bf9",
     "LICENSE-MPL-2.0.txt": "d5e8ad39be4178a9677059b92c8c6657932b03a876701eb645da4f8430527a8a"

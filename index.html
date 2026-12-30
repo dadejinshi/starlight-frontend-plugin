@@ -58,7 +58,7 @@
       </div>
     </section>
     <div id="searchBox"><input id="searchInput" type="search" placeholder="搜索插件" aria-label="搜索插件"><button id="btnHomeSearchClear" type="button" class="hidden" aria-label="清除搜索">✕</button></div> <!-- 7.27 搜索框放大镜图标(CSS)+有字才显清除钮 -->
-    <div id="updateTip" class="hidden"></div>
+    <div id="updateTip" class="hidden" role="status"></div> <!-- 7.29 更新提示读屏可听 -->
     <div class="ver-row">插件 <span id="pluginVersion">-</span> · 空壳 <span id="shellVersion">-</span></div>
     <h3 class="sec" id="recentTitle">最近插件</h3> <!-- 7.28 搜索时标题动态改搜索结果数 -->
     <div id="recentList" class="home-grid"></div>
@@ -72,8 +72,8 @@
     <section class="set-card">
       <div class="set-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="M7 9l5 5 5-5"/><path d="M4 19h16"/></svg><div><div class="set-title">导入插件</div><p class="set-desc">两种方式二选一；这里只收插件，不收游戏文件</p></div></div>
       <div class="import-tabs" role="tablist">
-        <button id="tabImportOnline" class="import-tab on" role="tab">在线链接</button>
-        <button id="tabImportLocal" class="import-tab" role="tab">本地文件</button>
+        <button id="tabImportOnline" class="import-tab on" role="tab" aria-selected="true">在线链接</button>
+        <button id="tabImportLocal" class="import-tab" role="tab" aria-selected="false">本地文件</button>
       </div>
       <div id="importOnlineBox">
         <div class="set-label">粘贴插件仓库链接</div>
@@ -134,7 +134,7 @@
 <!-- 插件内左滑菜单：左边缘右滑（或右边缘左滑）呼出，不用长按；游戏内呼出自动暂停防误触 -->
 <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
 <aside id="pluginDrawer" class="plugin-drawer hidden" aria-label="插件菜单">
-  <header class="drawer-head"><div><b>插件菜单</b><p>点选先实时预览，确认才保存，取消恢复原样</p></div><button id="btnDrawerClose" class="icon-btn close-btn" type="button">✕</button></header>
+  <header class="drawer-head"><div><b>插件菜单</b><p>点选先实时预览，确认才保存，取消恢复原样</p></div><button id="btnDrawerClose" class="icon-btn close-btn" type="button" aria-label="关闭插件菜单">✕</button> <!-- 7.29 ✕钮读屏有名字(微调/预览关闭钮早有) --></header>
   <div class="drawer-body">
     <h3 class="theme-group-title">界面风格</h3>
     <div id="drawerUiThemeList"></div>
@@ -175,7 +175,7 @@
     <p class="note center" id="romCacheInfo">本地游戏缓存：读取中…（只存你手动选过的，不扫手机）</p>
     <button id="btnClearRomCache" class="ghost-btn wide" disabled>清除本地游戏缓存</button><h3>游戏库</h3>
     <div class="lib-toolbar">
-      <div class="lib-search"><input id="libSearch" class="text-input" type="search" placeholder="搜索游戏名或文件名"><button id="btnLibSearchClear" class="mini-btn lib-act">清除</button></div>
+      <div class="lib-search"><input id="libSearch" class="text-input" type="search" placeholder="搜索游戏名或文件名" aria-label="搜索游戏"><button id="btnLibSearchClear" class="mini-btn lib-act">清除</button></div>
       <div class="opt-grid lib-sorts">
         <button class="opt" data-lib-sort="recent">最近游玩</button>
         <button class="opt" data-lib-sort="name">名称</button>
@@ -335,7 +335,7 @@
     </div>
   </div>
 </div>
-<div id="toast" class="hidden"></div>
+<div id="toast" class="hidden" role="status"></div> <!-- 7.29 toast读屏可听, 全站反馈不只靠看 -->
 <!-- 模块顺序不可换：游戏库 → 按键 → 画面 → 快速载入 → 首页目录 → 编排（app.js 启动时依赖前五者，6.0 另有乱序等待护栏） -->
 <script src="xy-library.js"></script>
 <script src="xy-input.js"></script>

@@ -968,3 +968,6 @@ body[data-ui-theme] #searchBox input{padding-left:40px;padding-right:56px; /* 7.
 #btnHomeSearchClear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px; /* 7.28 热区34->44达标 */border:0;border-radius:50%;background:transparent;color:var(--sub);font-size:15px;cursor:pointer}
 .home-grid>.home-card:last-child:nth-child(odd) .home-desc{white-space:normal}
 .home-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 7.29 游戏库条目键盘焦点描边(同7.27首页卡), 热区/几何零动 */
+#gameLibrary [data-entry-open]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:12px}

@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=60,CURRENT_NAME='7.28';
+var CURRENT_CODE=61,CURRENT_NAME='7.29';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -348,7 +348,7 @@ function renderLibrary(){ /* 视图走 xy-library 纯逻辑，不改存储顺序
   else if(libPrefs.favOnly)box.innerHTML='<p class="note">只看收藏下没有条目，先给游戏点 ☆ 收藏，或关掉只看收藏。</p><button class="ghost-btn wide" data-lib-action="fav-off">关闭只看收藏</button>';
   else box.innerHTML='<p class="note">没有可显示的条目。</p>';
  }else{
-  box.innerHTML=view.map(function(e){return '<div class="sub-card'+(e.id===libHighlightId?' lib-highlight':'')+'"><div class="sub-main" data-entry-open="'+esc(e.id)+'" role="button" title="重新选这个游戏文件"><b>'+esc(e.displayName)+'</b><p class="sub-url">'+esc(e.fileName)+' · '+(e.sizeBytes?Math.round(e.sizeBytes/1048576*10)/10+'MB':'大小未知')+(e.lastPlayedAt?' · 上次游玩 '+fmtSlotTime(e.lastPlayedAt):' · 还没玩过')+'</p><p class="sub-url lib-open-hint">点这里开玩（缓存直进）</p></div><button class="mini-btn lib-act" data-entry-fav="'+esc(e.id)+'" aria-label="收藏">'+(e.favorite?'★':'☆')+'</button><button class="mini-btn lib-act" data-entry-del="'+esc(e.id)+'">删除</button></div>'}).join('');
+  box.innerHTML=view.map(function(e){return '<div class="sub-card'+(e.id===libHighlightId?' lib-highlight':'')+'"><div class="sub-main" data-entry-open="'+esc(e.id)+'" role="button" tabindex="0" aria-label="开玩 '+esc(e.displayName)+'" title="重新选这个游戏文件"><b>'+esc(e.displayName)+'</b><p class="sub-url">'+esc(e.fileName)+' · '+(e.sizeBytes?Math.round(e.sizeBytes/1048576*10)/10+'MB':'大小未知')+(e.lastPlayedAt?' · 上次游玩 '+fmtSlotTime(e.lastPlayedAt):' · 还没玩过')+'</p><p class="sub-url lib-open-hint">点这里开玩（缓存直进）</p></div><button class="mini-btn lib-act" data-entry-fav="'+esc(e.id)+'" aria-label="'+(e.favorite?'取消收藏 ':'收藏 ')+esc(e.displayName)+'" aria-pressed="'+!!e.favorite+'">'+(e.favorite?'★':'☆')+'</button><button class="mini-btn lib-act" data-entry-del="'+esc(e.id)+'" aria-label="删除条目 '+esc(e.displayName)+'">删除</button></div>'}).join(''); /* 7.29 条目键盘可达+读屏说清游戏名/收藏态(7.27首页卡修了, 游戏库漏了) */
  }
  box.onclick=function(ev){ /* 事件委托：收藏/删除/空结果出口 */
   var t=ev.target;
@@ -365,6 +365,7 @@ function renderLibrary(){ /* 视图走 xy-library 纯逻辑，不改存储顺序
   else if(act&&act.dataset.libAction==='clear-search'){libQuery='';syncLibToolbar();renderLibrary()}
   else if(act&&act.dataset.libAction==='fav-off'){libPrefs.favOnly=false;saveLibPrefs();renderLibrary()}
  };
+ box.onkeydown=function(ev){var o=ev.target.closest?ev.target.closest('[data-entry-open]'):null;if(o&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();o.click()}}; /* 7.29 Enter/空格同点击开玩 */
 }
 function renderGameProfile(){
  var box=$('gameProfile');if(!box)return;
@@ -450,6 +451,7 @@ function restoreShellPage(target){
  if(hasShell&&Shell.setPage)try{Shell.setPage(cur)}catch(e){}
 }
 window.onShellBack=function(target){
+ if(!$('previewBackdrop').classList.contains('hidden')){closeImportPreview();restoreShellPage(target);return} /* 7.29 导入预览是顶层弹窗: 系统返回先关它不退页, 防跨页残留+确认回调仍armed */
  if(drawerOpen()){closeDrawer(false);restoreShellPage(target);return}
  if(!$('tuneBackdrop').classList.contains('hidden')){closeTune();if(currentPage==='game')resumeEmu();restoreShellPage(target);return}
  if(currentPage==='game'&&!$('gameMenu').classList.contains('hidden')){closeGameMenu(true);restoreShellPage(target);return}
@@ -1909,8 +1911,8 @@ function init(){
  bindDrawer();
  $('btnGotoPlugins').onclick=function(){renderSubs();renderLocalPlugins();switchPage('plugins')};
  $('btnSubImport').onclick=importSub;
- $('tabImportOnline').onclick=function(){$('tabImportOnline').classList.add('on');$('tabImportLocal').classList.remove('on');$('importOnlineBox').classList.remove('hidden');$('importLocalBox').classList.add('hidden')};
- $('tabImportLocal').onclick=function(){$('tabImportLocal').classList.add('on');$('tabImportOnline').classList.remove('on');$('importLocalBox').classList.remove('hidden');$('importOnlineBox').classList.add('hidden');renderLocalPlugins()};
+ $('tabImportOnline').onclick=function(){$('tabImportOnline').classList.add('on');$('tabImportOnline').setAttribute('aria-selected','true');$('tabImportLocal').classList.remove('on');$('tabImportLocal').setAttribute('aria-selected','false'); /* 7.29 tab选中态读屏可辨 */$('importOnlineBox').classList.remove('hidden');$('importLocalBox').classList.add('hidden')};
+ $('tabImportLocal').onclick=function(){$('tabImportLocal').classList.add('on');$('tabImportLocal').setAttribute('aria-selected','true');$('tabImportOnline').classList.remove('on');$('tabImportOnline').setAttribute('aria-selected','false');$('importLocalBox').classList.remove('hidden');$('importOnlineBox').classList.add('hidden');renderLocalPlugins()};
  $('btnPickPluginFile').onclick=function(){$('pluginFileInput').click()};
  $('pluginFileInput').addEventListener('change',function(e){if(e.target.files.length)importLocalPlugin(e.target.files[0]);e.target.value=''});
  renderLocalPlugins();
@@ -1950,7 +1952,8 @@ function init(){
  document.addEventListener('keydown',function(e){
   if(e.code==='Escape'){
    if(e.repeat)return;
-   if(drawerOpen())closeDrawer(false);
+   if(!$('previewBackdrop').classList.contains('hidden'))closeImportPreview(); /* 7.29 Esc先关导入预览, 与✕同义不导入 */
+   else if(drawerOpen())closeDrawer(false);
    else if(!$('tuneBackdrop').classList.contains('hidden')){closeTune();if(currentPage==='game')resumeEmu()}
    else if(currentPage==='game'){if($('gameMenu').classList.contains('hidden'))openGameMenu();else closeGameMenu(true)}
    return;
@@ -2033,6 +2036,7 @@ function init(){
  $('btnPreviewCancel').onclick=function(){closeImportPreview();toast('已取消，没导入')};
  $('btnPreviewClose').onclick=closeImportPreview;
  $('btnPreviewConfirm').onclick=function(){var fn=previewConfirmFn;closeImportPreview();if(fn)fn()};
+ $('previewBackdrop').addEventListener('pointerdown',function(e){if(e.target===$('previewBackdrop'))closeImportPreview()}); /* 7.29 点遮罩关预览(同微调弹窗), 不导入 */
 
  document.addEventListener('visibilitychange',function(){if(document.hidden){clearPressed();pauseEmu()}});renderLibrary();renderGameProfile();addEventListener('resize',applyOrientation);addEventListener('orientationchange',applyOrientation);applyOrientation();
  switchPage(getSetting('shell.onboardingDone','')==='1'?'home':'onboarding');
