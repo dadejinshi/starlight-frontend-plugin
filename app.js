@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=36,CURRENT_NAME='7.4';
+var CURRENT_CODE=37,CURRENT_NAME='7.5';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait','modern-body.jpg'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait','starnight-body.jpg'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape','landscape-body.jpg'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait','clear-body.jpg']]; /* 会议定版序：现代极简<星夜黑<横屏<透明壳；风格只管颜色字体圆角材质，造型只管边框按键外观纹理，共用布局几何热区 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -469,9 +469,9 @@ function loadHomeLastUsed(){try{return XYHome.sanitizeLastUsed(JSON.parse(getSet
 
 /* 7.4 首屏封面：当前机身实图 + 继续入口（最近游玩条目；无条目引导选游戏，不扫描手机） */
 function renderHomeCover(){
- var img=$('homeCoverImg'),btn=$('btnHomeContinue'),sub=$('homeCoverSub');if(!img||!btn)return;
+ var btn=$('btnHomeContinue'),sub=$('homeCoverSub'),cover=$('homeCover');if(!btn)return;
  var body=BODY_STYLES.filter(function(t){return t[0]===settings.bodyStyle})[0]||BODY_STYLES[0];
- img.src=body[4];img.alt=body[1];
+ if(cover)cover.dataset.bodyStyle=body[0]; /* 7.5 正视图代码绘制封面随造型换色，不贴图 */
  var l=loadEntries().filter(function(e){return e.lastPlayedAt>0}).sort(function(a,b){return b.lastPlayedAt-a.lastPlayedAt});
  var last=l[0]||loadEntries()[0];
  if(last){btn.textContent='▶ 继续玩 '+last.displayName;sub.textContent=body[1]+' · 上次游玩 '+(last.lastPlayedAt?fmtSlotTime(last.lastPlayedAt):'还没玩过');btn.dataset.entryId=last.id}

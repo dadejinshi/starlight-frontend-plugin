@@ -37,9 +37,18 @@
     <header class="topbar">
       <div class="brand"><span class="moon sm"></span><span class="tstar2">✦</span><b>星夜掌机</b></div>
     </header>
-    <section id="homeCover" class="home-cover">
-      <img id="homeCoverImg" src="modern-body.jpg" alt="现代极简竖屏">
-      <div class="home-cover-shade"></div>
+    <section id="homeCover" class="home-cover" aria-label="正视图掌机">
+      <!-- 7.5 正视图真界面：纯代码绘制，不贴效果图 -->
+      <div class="hc-console" aria-hidden="true">
+        <div class="hc-logo">☾ 星夜掌机</div>
+        <div class="hc-screen"><div class="hc-scene"><i class="hc-sun"></i><i class="hc-hill h1"></i><i class="hc-hill h2"></i><i class="hc-hero"></i><span class="hc-hud">♥♥♥　★ 0120</span></div></div>
+        <div class="hc-chin"><span>快进</span><span>存档</span><span class="on">菜单</span><span>读档</span><span>横竖屏</span></div>
+        <div class="hc-controls">
+          <div class="hc-dpad"><i></i></div>
+          <div class="hc-ab"><span class="hc-b">B</span><span class="hc-a">A</span></div>
+        </div>
+        <div class="hc-sel"><span>Select</span><span>Start</span></div>
+      </div>
       <div class="home-cover-main">
         <p class="home-cover-kicker">想玩就开一局</p>
         <button id="btnHomeContinue" type="button">▶ 选个游戏开玩</button>
