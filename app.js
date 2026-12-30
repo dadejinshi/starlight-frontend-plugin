@@ -3,8 +3,7 @@ function xyMain(){
 var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=62,CURRENT_NAME='7.30';
+var CURRENT_CODE=63,CURRENT_NAME='7.31';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -53,7 +52,7 @@ function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏�
  syncDrawerSelection();if(typeof renderHomeCover==='function')renderHomeCover(); /* 7.7 抽屉卡片懒渲染：applySettings 只切选中态，不重建 */
  var ks=+effectiveSetting('keyScale')||100;
  document.body.dataset.keysize=ks<=92?'small':ks>=108?'large':'medium';
- $('repoInput').value=settings.repoUrl;$('repoInput').title=settings.repoUrl;var rf=$('repoFull');if(rf)rf.textContent='完整地址：'+settings.repoUrl; /* 7.21 输入框装不下长地址, 下方整行可读可核对 */
+ var ri=$('repoInput');if(ri){if(document.activeElement!==ri&&(!ri.dataset.synced||ri.value===ri.dataset.synced))ri.value=settings.repoUrl;ri.dataset.synced=settings.repoUrl;ri.title=settings.repoUrl}var rf=$('repoFull');if(rf)rf.textContent='完整地址：'+settings.repoUrl; /* 7.21 整行可核对; 7.31 未保存的仓库输入不被 applySettings 冲掉(点更新模式曾清掉刚填的地址) */
  document.body.style.setProperty('--key-opacity',(+effectiveSetting('keyOpacity')||100)/100);
  document.body.style.setProperty('--screen-scale',(+effectiveSetting('screenScale')||100)/100);
  document.body.style.setProperty('--ks',ks/100);
@@ -608,7 +607,8 @@ function checkPluginUpdate(){
  }
  var ctl=('AbortController' in window)?new AbortController():null;
  var timer=ctl?setTimeout(function(){ctl.abort()},5000):null;
- fetch(MANIFEST_URL+'?t='+Date.now(),ctl?{signal:ctl.signal,cache:'no-store'}:{cache:'no-store'})
+ var repo=(settings.repoUrl&&settings.repoUrl.indexOf('https://')===0)?settings.repoUrl:DEFAULT_REPO; /* 7.31 检查更新真用保存的仓库地址, 不再写死默认仓(改了地址保存后仍查旧仓=假保存) */
+ fetch(repo+(repo.indexOf('?')<0?'?':'&')+'t='+Date.now(),ctl?{signal:ctl.signal,cache:'no-store'}:{cache:'no-store'})
   .then(function(resp){if(!resp.ok)throw new Error(resp.status);return resp.json()})
   .then(function(m){if(timer)clearTimeout(timer);compare(m)})
   .catch(function(){if(timer)clearTimeout(timer);done('fail','检查失败，继续用缓存版 '+CURRENT_NAME)});
@@ -660,8 +660,8 @@ function parseRepoUrl(v){
  if(m)return{owner:m[1],repo:m[2],url:'https://github.com/'+m[1]+'/'+m[2],
   index:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/main/index.json',
   manifest:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/main/manifest.json'};
- m=v.match(/^https:\/\/raw\.githubusercontent\.com\/([\w.-]+)\/([\w.-]+)\/[\w.-]+\/(?:index|manifest)\.json$/);
- if(m)return{owner:m[1],repo:m[2],url:'https://github.com/'+m[1]+'/'+m[2],index:v,manifest:v};
+ m=v.match(/^https:\/\/raw\.githubusercontent\.com\/([\w.-]+)\/([\w.-]+)\/([\w.-]+)\/(?:index|manifest)\.json$/);
+ if(m)return{owner:m[1],repo:m[2],url:'https://github.com/'+m[1]+'/'+m[2],index:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+m[3]+'/index.json',manifest:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+m[3]+'/manifest.json'}; /* 7.31 粘 index.json 也能归一出 manifest, 检查更新不再拿总清单比版本 */
  return null;
 }
 /* 导入预览页：展示名/版本/来源/权限声明，用户确认才装（docs/12 §3） */
@@ -718,7 +718,7 @@ function importSub(){
 
 /* 本地导入插件：与导入游戏严格隔离——独立入口/类型校验/存储键，不执行插件代码，装载走空壳 */
 var PLUGIN_STORE_KEY='plugin.localImports';
-var GAME_EXT=/\.(gba|gbc|gb|zip|7z)$/i,PLUGIN_EXT=/\.(json|zip)$/i,GAME_ONLY_EXT=/\.(gba|gbc|gb|7z)$/i;
+var GAME_EXT=/\.(gba|gbc|gb|zip)$/i,PLUGIN_EXT=/\.(json|zip)$/i,GAME_ONLY_EXT=/\.(gba|gbc|gb|7z)$/i; /* 7.31 .7z 内核不解压: 选文件时明拒, 不再收下建条目缓存后进游戏才 loadGame 失败 */
 function loadLocalPlugins(){try{var d=JSON.parse(getSetting(PLUGIN_STORE_KEY,''));if(Array.isArray(d))return d}catch(e){}return[]}
 function saveLocalPlugins(l){setSetting(PLUGIN_STORE_KEY,JSON.stringify(l))}
 function renderLocalPlugins(){
@@ -834,8 +834,9 @@ function applyPickedFile(name,file){ /* 已拿到 File（或只回名字）后�
  });
 }
 function handlePicked(name,file){
+ if(name&&/\.7z$/i.test(name)){var m7='「'+name+'」是 .7z 压缩包，当前内核解不了，没选上；请先解压成 .gba/.gbc/.gb 或 .zip 再选'+(selectedFileName?'。仍是之前选的「'+selectedFileName+'」':'');toast(m7);if(!selectedFileName)$('fileNameDisplay').textContent=m7;return} /* 7.31 选时明拒, 不建条目/不缓存/不放行进入 */
  if(name&&PLUGIN_EXT.test(name)&&!/\.zip$/i.test(name)){toast('这是插件文件，请去「插件」页导入');return}
- if(name&&!GAME_EXT.test(name)){toast('这里只收游戏文件（.gba/.gbc/.gb/.zip/.7z）');return}
+ if(name&&!GAME_EXT.test(name)){toast('这里只收游戏文件（.gba/.gbc/.gb/.zip）');return}
  var gen=++pickedGen;
  if(name&&typeof file==='string'){ /* 空壳 v3 令牌：先禁用进入按钮，取到字节组装 File 后才放行 */
   selectedFileName=name;selectedFile=null;lastStartError='';
@@ -1946,9 +1947,10 @@ function init(){
  };
  bindTap($('btnRetryGame'),function(){if(this.dataset.mode==='pick')switchPage('pick');else startGame()}); /* #canvas 内，click 会被 SDL 吞，走 bindTap */
  $('btnSaveRepo').onclick=function(){
-  var v=$('repoInput').value.trim();
-  if(v.indexOf('https://')!==0){$('repoTip').textContent='仓库地址要是 https 开头，没保存。';return}
-  settings.repoUrl=v;setSetting('repoUrl',v);$('repoInput').title=v;var rf2=$('repoFull');if(rf2)rf2.textContent='完整地址：'+v;$('repoTip').textContent='已保存。添加新仓库时空壳会先校验清单格式，校验不过不保存。';toast('仓库地址已保存')};
+  var v=$('repoInput').value.trim(),info=parseRepoUrl(v);
+  if(info)v=info.manifest; /* 7.31 粘 GitHub 仓库链接自动归一到 raw 清单地址, 检查更新才查得到 */
+  else if(!/^https:\/\/[^\s]+\.json(?:\?[^\s]*)?$/.test(v)){$('repoTip').textContent='地址不对，没保存：要 GitHub 仓库链接（https://github.com/作者/仓库）或 https 的 manifest.json 清单地址。';return}
+  settings.repoUrl=v;setSetting('repoUrl',v);$('repoInput').value=v;$('repoInput').dataset.synced=v;$('repoInput').title=v;var rf2=$('repoFull');if(rf2)rf2.textContent='完整地址：'+v;$('repoTip').textContent='已保存，点「检查插件更新」就查这个地址。';toast('仓库地址已保存')};
  $('btnRedoGuide').onclick=function(){obStep=0;renderOb();switchPage('onboarding')};
  $('btnObBack').onclick=function(){if(obStep>0){obStep--;renderOb()}};
  $('btnObSkip').onclick=finishOb;
