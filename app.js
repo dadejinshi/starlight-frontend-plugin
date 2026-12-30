@@ -3,7 +3,7 @@ function xyMain(){
 var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=63,CURRENT_NAME='7.31';
+var CURRENT_CODE=64,CURRENT_NAME='7.32';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -15,7 +15,7 @@ var TUNE_DEFAULTS={keyScale:'100',keyOpacity:'100',screenScale:'100',speedGear:'
 var settings={uiTheme:'ios',bodyStyle:'modern',orientation:'portrait',keySize:'medium',speedGear:'2',keyOpacity:'100',screenScale:'100',keyScale:'100',showKeyHint:'1',keyVibrate:'0',turboA:'0',turboB:'0',turboPeriod:'6',screenFilter:'nearest',screenBrightness:'100',volume:'100',muted:'0',updateMode:'auto',repoUrl:DEFAULT_REPO};
 var currentPage='home',gbaSetFrom='settings',selectedFileName=null,selectedFile=null,pressed=new Set(),chinTimer=null,lastShown='';
 var inputState=XYInput.createState(),emuSent=new Set(),turboStart={A:null,B:null},inputRaf=null,padConnected=false,padAxis={},padPrev={},currentOrient=null,suppressGbaRender=false;
-var emu=null,emuStarting=false,startingGen=0,coreHasGame=false,lastStartError='',ffOn=false,gameRunning=false;
+var emu=null,emuStarting=false,startingGen=0,coreHasGame=false,lastStartError='',ffOn=false,ffApplied=null,gameRunning=false; /* 7.32 ffApplied 记已下发内核的倍速, 改档/重进游戏时同步, 防 ffOn 已关内核仍快进 */
 var pages={};['onboarding','home','plugins','settings','gba-settings','pick','game','cheats','memory'].forEach(function(n){pages[n]=$('page-'+n)});
 
 /* ===== 编排层 app.js：DOM/settings存储/emu出口/事件绑定。纯逻辑在 xy-library/xy-input/xy-display/xy-fastload/xy-home.js，模块不读 settings/localStorage/emu ===== */
@@ -338,6 +338,11 @@ function touchLastPlayed(){
  var l=loadEntries(),e=l.filter(function(x){return x.fileName===selectedFileName})[0];
  if(e){e.lastPlayedAt=Date.now();saveEntries(l);renderLibrary()}
 }
+function entryUnsupportedMsg(name){ /* 7.32 旧库条目(.7z/其它格式)点开前先明拒, 不清已选游戏、不弹选文件假装能开 */
+ if(/\.7z$/i.test(name||''))return '「'+name+'」是 .7z 压缩包，当前内核解不了；请先解压成 .gba/.gbc/.gb 或 .zip 再选，旧条目可手动删';
+ if(!/\.(gba|gbc|gb|zip)$/i.test(name||''))return '「'+name+'」不是支持的游戏格式（.gba/.gbc/.gb/.zip），旧条目可手动删';
+ return '';
+}
 function renderLibrary(){ /* 视图走 xy-library 纯逻辑，不改存储顺序；仍手动选、不扫描不联网 */
  var box=$('gameLibrary');if(!box)return;var l=loadEntries();
  var view=XYLibrary.visible(l,libPrefs,libQuery);
@@ -353,7 +358,7 @@ function renderLibrary(){ /* 视图走 xy-library 纯逻辑，不改存储顺序
   else if(libPrefs.favOnly)box.innerHTML='<p class="note">只看收藏下没有条目，先给游戏点 ☆ 收藏，或关掉只看收藏。</p><button class="ghost-btn wide" data-lib-action="fav-off">关闭只看收藏</button>';
   else box.innerHTML='<p class="note">没有可显示的条目。</p>';
  }else{
-  box.innerHTML=view.map(function(e){return '<div class="sub-card'+(e.id===libHighlightId?' lib-highlight':'')+'"><div class="sub-main" data-entry-open="'+esc(e.id)+'" role="button" tabindex="0" aria-label="开玩 '+esc(e.displayName)+'" title="重新选这个游戏文件"><b>'+esc(e.displayName)+'</b><p class="sub-url">'+esc(e.fileName)+' · '+(e.sizeBytes?Math.round(e.sizeBytes/1048576*10)/10+'MB':'大小未知')+(e.lastPlayedAt?' · 上次游玩 '+fmtSlotTime(e.lastPlayedAt):' · 还没玩过')+'</p><p class="sub-url lib-open-hint">点这里开玩（缓存直进）</p></div><button class="mini-btn lib-act" data-entry-fav="'+esc(e.id)+'" aria-label="'+(e.favorite?'取消收藏 ':'收藏 ')+esc(e.displayName)+'" aria-pressed="'+!!e.favorite+'">'+(e.favorite?'★':'☆')+'</button><button class="mini-btn lib-act" data-entry-del="'+esc(e.id)+'" aria-label="删除条目 '+esc(e.displayName)+'">删除</button></div>'}).join(''); /* 7.29 条目键盘可达+读屏说清游戏名/收藏态(7.27首页卡修了, 游戏库漏了) */
+  box.innerHTML=view.map(function(e){var bad=entryUnsupportedMsg(e.fileName);return '<div class="sub-card'+(e.id===libHighlightId?' lib-highlight':'')+'"><div class="sub-main" data-entry-open="'+esc(e.id)+'" role="button" tabindex="0" aria-label="'+(bad?'不能开玩 ':'开玩 ')+esc(e.displayName)+'" title="'+(bad?'格式不支持':'重新选这个游戏文件')+'"><b>'+esc(e.displayName)+'</b><p class="sub-url">'+esc(e.fileName)+' · '+(e.sizeBytes?Math.round(e.sizeBytes/1048576*10)/10+'MB':'大小未知')+(e.lastPlayedAt?' · 上次游玩 '+fmtSlotTime(e.lastPlayedAt):' · 还没玩过')+'</p><p class="sub-url lib-open-hint">'+(bad?'⚠ 格式不支持，解压/换文件后重新选（条目可删）':'点这里开玩（缓存直进）')+'</p></div><button class="mini-btn lib-act" data-entry-fav="'+esc(e.id)+'" aria-label="'+(e.favorite?'取消收藏 ':'收藏 ')+esc(e.displayName)+'" aria-pressed="'+!!e.favorite+'">'+(e.favorite?'★':'☆')+'</button><button class="mini-btn lib-act" data-entry-del="'+esc(e.id)+'" aria-label="删除条目 '+esc(e.displayName)+'">删除</button></div>'}).join(''); /* 7.29 条目键盘可达+读屏说清游戏名/收藏态; 7.32 旧.7z条目不再提示缓存直进 */
  }
  box.onclick=function(ev){ /* 事件委托：收藏/删除/空结果出口 */
   var t=ev.target;
@@ -361,6 +366,8 @@ function renderLibrary(){ /* 视图走 xy-library 纯逻辑，不改存储顺序
   if(fav){var a=loadEntries(),e=a.filter(function(x){return x.id===fav.dataset.entryFav})[0];if(e)e.favorite=!e.favorite;saveEntries(a);renderLibrary()}
   else if(open){ /* 6.1：先查本地缓存（只存手动选过的），命中直接开；没缓存才重新选，绝不拿名字进黑屏页 */
    var oe=loadEntries().filter(function(x){return x.id===open.dataset.entryOpen})[0];
+   var badMsg=oe?entryUnsupportedMsg(oe.fileName):'';
+   if(badMsg){toast(badMsg+(selectedFileName?'。仍是之前选的「'+selectedFileName+'」':''));return} /* 7.32 不清已选、不弹选文件 */
    if(oe)tryRomCache(oe.fileName,oe.sizeBytes||0).then(function(hit){
     if(hit){handlePicked(oe.fileName,hit);toast('已用本地缓存「'+oe.fileName+'」，点进入游戏');}
     else{clearSelectedForReselect('本地没缓存，请重新选「'+oe.fileName+'」文件');pickFile();}
@@ -508,7 +515,7 @@ function renderHomeCover(){
  if(cover)cover.dataset.bodyStyle=body[0]; /* 7.5 正视图代码绘制封面随造型换色，不贴图 */
  var l=loadEntries().filter(function(e){return e.lastPlayedAt>0}).sort(function(a,b){return b.lastPlayedAt-a.lastPlayedAt});
  var last=l[0]||loadEntries()[0];
- if(last){btn.innerHTML='▶ 继续玩<span class="cont-name">'+esc(last.displayName)+'</span>'; /* 7.23 长游戏名独立一行省略, 不再绿/宝石式断词 */sub.innerHTML='<span class="desc-seg">'+esc(body[1])+'</span><br><span class="desc-seg">上次游玩 '+(last.lastPlayedAt?fmtSlotTime(last.lastPlayedAt):'还没玩过')+'</span>'; /* 7.27 副文案显式两行, 不再第一行拖尾·(7.26截图) */btn.dataset.entryId=last.id}
+ if(last){btn.innerHTML='▶ 继续玩<span class="cont-name">'+esc(last.displayName)+'</span>'; /* 7.23 长游戏名独立一行省略, 不再绿/宝石式断词 */sub.innerHTML='<span class="desc-seg">'+esc(body[1])+'</span><br><span class="desc-seg">'+(entryUnsupportedMsg(last.fileName)?'⚠ 格式不支持，解压后重新选':'上次游玩 '+(last.lastPlayedAt?fmtSlotTime(last.lastPlayedAt):'还没玩过'))+'</span>'; /* 7.32 最近条目是旧.7z时封面先说清, 不假装继续玩 */ /* 7.27 副文案显式两行, 不再第一行拖尾·(7.26截图) */btn.dataset.entryId=last.id}
  else{btn.textContent='▶ 选个游戏开玩';sub.innerHTML='<span class="desc-seg">'+esc(body[1])+'</span><br>手动选文件，不扫描手机';delete btn.dataset.entryId} /* 7.27 无条目同样两行无拖尾· */
 }
 function clearSelectedForReselect(msg){ /* 7.7 继续/条目入口缓存未命中：清掉旧选择、禁用进入，绝不进错旧游戏 */
@@ -523,6 +530,8 @@ function bindHomeCover(){
   if(!id){switchPage('pick');return}
   var e=loadEntries().filter(function(x){return x.id===id})[0];
   if(!e){switchPage('pick');return}
+  var badHome=entryUnsupportedMsg(e.fileName);
+  if(badHome){switchPage('pick');renderLibrary();toast(badHome+(selectedFileName?'。仍是之前选的「'+selectedFileName+'」':''));return} /* 7.32 继续玩旧.7z: 去选游戏页明说, 不清已选不弹选文件 */
   tryRomCache(e.fileName,e.sizeBytes||0).then(function(hit){
    switchPage('pick');
    if(hit){handlePicked(e.fileName,hit);toast('已用本地缓存「'+e.fileName+'」，点进入游戏')}
@@ -616,8 +625,21 @@ function checkPluginUpdate(){
 
 /* 订阅管理：版式自研，数据存设置桥；默认仓不可删只可停用（接口§11） */
 var DEFAULT_SUB={name:'星夜插件仓',url:'https://github.com/dadejinshi/starlight-frontend-plugin',enabled:true,isDefault:true};
-function loadSubs(){
- try{var d=JSON.parse(getSetting('subscriptions',''));if(Array.isArray(d)&&d.length)return d}catch(e){}
+function loadSubs(){ /* 7.32 存量清洗: 坏条目(null/类型错/非法仓链接/重复)过滤, 默认仓缺失补回, 防 renderSubs 抛错中断 init 后半段绑定 */
+ try{var d=JSON.parse(getSetting('subscriptions',''));
+  if(Array.isArray(d)){var seen={},out=[];
+   d.forEach(function(s){
+    if(!s||typeof s!=='object'||Array.isArray(s))return;
+    var info=typeof s.url==='string'?parseRepoUrl(s.url):null;
+    if(!info||seen[info.url])return;seen[info.url]=1;
+    var isDef=info.url===DEFAULT_SUB.url;
+    out.push({name:(typeof s.name==='string'&&s.name.trim())?s.name.trim().slice(0,80):(isDef?DEFAULT_SUB.name:info.repo),
+     url:info.url,enabled:s.enabled!==false,isDefault:isDef});
+   });
+   if(!seen[DEFAULT_SUB.url])out.unshift(JSON.parse(JSON.stringify(DEFAULT_SUB)));
+   return out;
+  }
+ }catch(e){}
  return [JSON.parse(JSON.stringify(DEFAULT_SUB))];
 }
 function saveSubs(list){setSetting('subscriptions',JSON.stringify(list))}
@@ -654,14 +676,23 @@ function renderSubs(){
   b.onclick=function(){var l=loadSubs();l.splice(+b.dataset.subDel,1);saveSubs(l);renderSubs();toast('订阅已删除，已装插件不受影响')};
  });
 }
-function parseRepoUrl(v){
+function parseRepoUrl(v){ /* 7.32 作者/仓库名按 GitHub 规则校验(拒 ../.. 路径穿越式链接), /tree/分支 与 raw 斜杠分支真用该分支不再误查 main, issues 等非仓库页拒收 */
+ if(typeof v!=='string')return null;
  v=v.trim();
- var m=v.match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/.*)?$/);
- if(m)return{owner:m[1],repo:m[2],url:'https://github.com/'+m[1]+'/'+m[2],
-  index:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/main/index.json',
-  manifest:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/main/manifest.json'};
- m=v.match(/^https:\/\/raw\.githubusercontent\.com\/([\w.-]+)\/([\w.-]+)\/([\w.-]+)\/(?:index|manifest)\.json$/);
- if(m)return{owner:m[1],repo:m[2],url:'https://github.com/'+m[1]+'/'+m[2],index:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+m[3]+'/index.json',manifest:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+m[3]+'/manifest.json'}; /* 7.31 粘 index.json 也能归一出 manifest, 检查更新不再拿总清单比版本 */
+ var owner='([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)',repo='([A-Za-z0-9._-]+?)';
+ function okBranch(b){return !!b&&!/\s|[?#]/.test(b)&&b.split('/').every(function(x){return x&&x!=='.'&&x!=='..'})}
+ function okRepo(r){return !!r&&!/^\.+$/.test(r)}
+ var m=v.match(new RegExp('^https://github\\.com/'+owner+'/'+repo+'(?:\\.git)?(?:/tree/(.+?))?/?$'));
+ if(m){var branch=m[3]?m[3].replace(/\/+$/,''):'main';
+  if(!okRepo(m[2])||!okBranch(branch))return null;
+  return{owner:m[1],repo:m[2],url:'https://github.com/'+m[1]+'/'+m[2],
+   index:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+branch+'/index.json',
+   manifest:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+branch+'/manifest.json'};}
+ m=v.match(new RegExp('^https://raw\\.githubusercontent\\.com/'+owner+'/'+repo+'/(.+)/(?:index|manifest)\\.json$'));
+ if(m){if(!okRepo(m[2])||!okBranch(m[3]))return null;
+  return{owner:m[1],repo:m[2],url:'https://github.com/'+m[1]+'/'+m[2],
+   index:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+m[3]+'/index.json',
+   manifest:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+m[3]+'/manifest.json'};} /* 7.31 粘 index.json 也能归一出 manifest */
  return null;
 }
 /* 导入预览页：展示名/版本/来源/权限声明，用户确认才装（docs/12 §3） */
@@ -675,7 +706,7 @@ function closeImportPreview(){$('previewBackdrop').classList.add('hidden');previ
 function importSub(){
  var tip=$('subAddTip'),btn=$('btnSubImport');
  var info=parseRepoUrl($('subUrlInput').value);
- if(!info){tip.textContent='链接不对：要 https://github.com/作者/仓库 这样的 GitHub 仓库链接。';return}
+ if(!info){tip.textContent='链接不对：要 https://github.com/作者/仓库 这样的 GitHub 仓库链接（可带 /tree/分支）。';return}
  var list=loadSubs();
  if(list.some(function(s){return s.url===info.url})){tip.textContent='这个仓库已经订阅过了。';return}
  btn.disabled=true;btn.textContent='校验中…';tip.textContent='正在校验仓库清单…';
@@ -719,7 +750,14 @@ function importSub(){
 /* 本地导入插件：与导入游戏严格隔离——独立入口/类型校验/存储键，不执行插件代码，装载走空壳 */
 var PLUGIN_STORE_KEY='plugin.localImports';
 var GAME_EXT=/\.(gba|gbc|gb|zip)$/i,PLUGIN_EXT=/\.(json|zip)$/i,GAME_ONLY_EXT=/\.(gba|gbc|gb|7z)$/i; /* 7.31 .7z 内核不解压: 选文件时明拒, 不再收下建条目缓存后进游戏才 loadGame 失败 */
-function loadLocalPlugins(){try{var d=JSON.parse(getSetting(PLUGIN_STORE_KEY,''));if(Array.isArray(d))return d}catch(e){}return[]}
+function loadLocalPlugins(){ /* 7.32 存量清洗同订阅: 坏条目过滤防 renderLocalPlugins 抛错 */
+ try{var d=JSON.parse(getSetting(PLUGIN_STORE_KEY,''));
+  if(Array.isArray(d)){var seenH={},out=[];
+   d.forEach(function(x){if(!x||typeof x!=='object'||Array.isArray(x)||typeof x.name!=='string'||!x.name.trim())return;
+    var h=typeof x.hash==='string'?x.hash:'';if(h&&seenH[h])return;if(h)seenH[h]=1;
+    out.push({name:x.name.trim().slice(0,120),detail:typeof x.detail==='string'?x.detail:'',hash:h,at:(isFinite(+x.at)&&+x.at>0)?+x.at:0})});
+   return out}
+ }catch(e){}return[]}
 function saveLocalPlugins(l){setSetting(PLUGIN_STORE_KEY,JSON.stringify(l))}
 function renderLocalPlugins(){
  var box=$('localPluginList');if(!box)return;
@@ -1327,6 +1365,10 @@ function applyScreenAudio(){
  var eff=XYDisplay.effectiveVolume(vol,muted);
  if(emu&&typeof emu.setVolume==='function'){try{emu.setVolume(eff)}catch(e){}}
  var emuVol=null;if(emu&&typeof emu.getVolume==='function'){try{emuVol=emu.getVolume()}catch(e){}}
+ if(emu&&gameRunning&&typeof emu.setFastForwardMultiplier==='function'){ /* 7.32 快进中改档位/重进游戏(ffOn已重置)都同步内核倍速, 只在变化时下发 */
+  var ffMul=ffOn?(+effectiveSetting('speedGear')||2):1;
+  if(ffApplied!==ffMul){try{emu.setFastForwardMultiplier(ffMul);ffApplied=ffMul}catch(e){}}
+ }
  window.__xyAudioCheck={volume:isFinite(vol)?vol:100,muted:muted,effective:eff,emuVolume:emuVol};
  window.__xyScreenCheck={filter:filter,brightness:bright};
 }
@@ -1533,7 +1575,7 @@ function bindKeys(){
    var act=btn.dataset.action,msg;
    if(act==='FAST_FORWARD'){
     if(!emu||!gameRunning)msg='还没开始游戏，先选游戏文件';
-    else{ffOn=!ffOn;try{emu.setFastForwardMultiplier(ffOn?(+effectiveSetting('speedGear')||2):1)}catch(_){}
+    else{ffOn=!ffOn;var ffMul2=ffOn?(+effectiveSetting('speedGear')||2):1;try{emu.setFastForwardMultiplier(ffMul2);ffApplied=ffMul2}catch(_){}
      msg=ffOn?'快进 '+effectiveSetting('speedGear')+' 倍（音乐随之变速）':'快进关 · 1 倍'}
    }else if(act==='SAVE'){doSave(lastSaveSlot());return}
    else if(act==='LOAD'){doLoad(lastSaveSlot());return}
@@ -1628,7 +1670,15 @@ function closeGameMenu(resume){$('gameMenu').classList.add('hidden');if(resume)r
 var CHEAT_TYPES=[['codebreaker','CodeBreaker'],['gameshark','GameShark'],['actionreplay','Action Replay']];
 var cheatType='codebreaker';
 function cheatStoreKey(){return 'cheats.'+(selectedFileName||'未选游戏').replace(/\.[^.]+$/,'')}
-function loadCheats(){try{var d=JSON.parse(getSetting(cheatStoreKey(),''));if(Array.isArray(d))return d}catch(e){}return[]}
+function loadCheats(){ /* 7.32 存量清洗: 类型/代码不合法的坏条目过滤, 防 renderCheats/buildCheatsText 抛错 */
+ try{var d=JSON.parse(getSetting(cheatStoreKey(),''));
+  if(Array.isArray(d)){var out=[];
+   d.forEach(function(c){if(!c||typeof c!=='object'||Array.isArray(c)||typeof c.name!=='string'||!c.name.trim()||typeof c.code!=='string')return;
+    if(!CHEAT_TYPES.some(function(t){return t[0]===c.type}))return;
+    var lines=validCheatLines(c.code,c.type);if(!lines)return;
+    out.push({name:c.name.trim().slice(0,80),type:c.type,master:!!c.master,code:lines.join('\n'),enabled:!!c.enabled})});
+   return out}
+ }catch(e){}return[]}
 function saveCheats(l){setSetting(cheatStoreKey(),JSON.stringify(l))}
 function validCheatLines(code,type){
  var lines=code.split(/\r?\n/).map(function(x){return x.trim().toUpperCase()}).filter(Boolean);
@@ -2009,9 +2059,11 @@ function init(){
   var m=b.dataset.menu;
   if(m==='continue'){closeGameMenu(true);setStatus('运行中 · 按任意键')}
   else if(m==='save'||m==='load'||m==='undo'){
+   var slotN=+b.dataset.slot||1;
+   if(m==='save'&&(slotMetaTime(slotN)||slotFileExists(slotN))&&!confirm('槽 '+slotN+' 已有存档（'+slotLabel(slotN).replace('\n',' ')+'），覆盖吗？覆盖后旧存档找不回来。'))return; /* 7.32 菜单选槽覆盖先确认(防点错槽), 下巴直存最近槽仍是快速存档不弹; 取消时菜单保持打开、游戏保持暂停 */
    closeGameMenu(true);
-   if(m==='save')doSave(+b.dataset.slot||1);
-   else if(m==='load')doLoad(+b.dataset.slot||1);
+   if(m==='save')doSave(slotN);
+   else if(m==='load')doLoad(slotN);
    else doUndoLoad();
   }
   else if(m==='cheats'){closeGameMenu(false);renderCheats();switchPage('cheats')}
