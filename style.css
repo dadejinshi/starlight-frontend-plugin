@@ -858,3 +858,17 @@ body[data-orient="landscape"] #gameStatus{background:#0000008c;font-size:13px;li
 .hc-sel span{padding:3px 8px}
 .hc-lr{top:-9px;height:14px;line-height:14px}
 #homeCoverSub,.home-desc,.plugin-card p{white-space:pre-line}
+
+/* 7.16 自查下一批: 封面HUD云朵压分数 / 右侧大片空白 / 初始文案一致
+   云朵c1: 场景126x84, HUD top6高约11底17; 原c1 left52%(65px) top22%(18.5px)
+   且box-shadow上凸4px至14.5px, 横65-90正压★0120(约62-86)下半。
+   改top30%(25.2px), 上凸顶21.2px, 距HUD底约4px; 底29px仍在远山顶(38%=32px)
+   之上天空带。c2在98-116不压HUD不动。封面装饰层, 非热区。
+   右侧空白: 封面align-items:center, 右列内容约110px对机身约260px,
+   上下各约75px空白。右列align-self:stretch+column space-between+上下
+   padding18, kicker贴上/按钮居中/副文案贴下, 空白变均匀呼吸距;
+   按钮宽高不变(仅纵向位置随分布), 游戏热区几何零动。
+   index.html初始副文案加显式换行与app.js一致(pre-line已在7.15生效),
+   避免首帧/无JS时断词; 版本行'7.16预览'->'7.16 预览'与'空壳 预览'齐。 */
+.hc-cloud.c1{top:30%}
+.home-cover-main{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;padding:18px 0}
