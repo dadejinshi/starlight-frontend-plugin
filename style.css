@@ -885,3 +885,11 @@ body[data-orient="landscape"] #gameStatus{background:#0000008c;font-size:13px;li
 .home-grid>.home-card:last-child:nth-child(odd){grid-column:1/-1}
 .home-cover-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0;pointer-events:none}
 .home-cover-tags span{font-size:11px;font-weight:700;color:var(--accent);border:1px solid currentColor;border-radius:999px;padding:2px 8px;opacity:.85}
+
+/* 7.21 自查: 禁用态像能点 / 仓库长地址看不全 / 设置页下半屏空
+   禁用大按钮原#9a978c深灰+立体影, 与可用态只差色相, 截图里像能点;
+   改浅灰底+灰字+无影+default光标, 一眼不可点。空库工具栏禁用同理淡化。
+   仓库完整地址整行break-all可读; 设置关于卡只展示同源版本, 无新入口。 */
+.big-btn:disabled{background:#e3e1ea;color:#8a8798;box-shadow:none;cursor:default}
+.opt:disabled,.mini-btn:disabled,.text-input:disabled{opacity:.45;cursor:default}
+.repo-full{word-break:break-all;margin-top:8px}

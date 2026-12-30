@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=52,CURRENT_NAME='7.20';
+var CURRENT_CODE=53,CURRENT_NAME='7.21';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -53,7 +53,7 @@ function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏�
  syncDrawerSelection();if(typeof renderHomeCover==='function')renderHomeCover(); /* 7.7 抽屉卡片懒渲染：applySettings 只切选中态，不重建 */
  var ks=+effectiveSetting('keyScale')||100;
  document.body.dataset.keysize=ks<=92?'small':ks>=108?'large':'medium';
- $('repoInput').value=settings.repoUrl;
+ $('repoInput').value=settings.repoUrl;$('repoInput').title=settings.repoUrl;var rf=$('repoFull');if(rf)rf.textContent='完整地址：'+settings.repoUrl; /* 7.21 输入框装不下长地址, 下方整行可读可核对 */
  document.body.style.setProperty('--key-opacity',(+effectiveSetting('keyOpacity')||100)/100);
  document.body.style.setProperty('--screen-scale',(+effectiveSetting('screenScale')||100)/100);
  document.body.style.setProperty('--ks',ks/100);
@@ -336,6 +336,10 @@ function renderLibrary(){ /* 视图走 xy-library 纯逻辑，不改存储顺序
  var view=XYLibrary.visible(l,libPrefs,libQuery);
  var cnt=$('libCount');if(cnt)cnt.textContent='显示 '+view.length+' / 共 '+l.length+' 个';
  syncLibToolbar();
+ /* 7.21 空库时搜索/排序/收藏无对象可操作, 一并禁用防误以为能点; 有条目即恢复 */
+ var libEmpty=!l.length;
+ ['libSearch','btnLibSearchClear','btnLibFavPin','btnLibFavOnly'].forEach(function(id){var el=$(id);if(el)el.disabled=libEmpty});
+ document.querySelectorAll('[data-lib-sort]').forEach(function(b){b.disabled=libEmpty});
  if(!view.length){
   if(!l.length)box.innerHTML='<p class="note">还没游戏条目，手动选一个游戏文件后自动建条目（只记名字，不扫描手机）。</p>';
   else if(libQuery)box.innerHTML='<p class="note">搜不到「'+esc(libQuery)+'」，换个词试试。</p><button class="ghost-btn wide" data-lib-action="clear-search">清除搜索</button>';
@@ -1878,6 +1882,7 @@ function init(){
  try{refreshRomCacheInfo()}catch(e){}
  $('pluginVersion').textContent=hasShell?Shell.pluginVersion()   :CURRENT_NAME+' 预览';
  $('shellVersion').textContent=hasShell?Shell.shellVersion():'预览';
+ var apv=$('aboutPluginVer');if(apv)apv.textContent=$('pluginVersion').textContent;var asv=$('aboutShellVer');if(asv)asv.textContent=$('shellVersion').textContent; /* 7.21 设置页关于卡与首页版本行同源, 须在两行赋值后 */
  document.querySelectorAll('#bottomNav button').forEach(function(b){b.onclick=function(){switchPage(b.dataset.nav)}});
  /* 首页搜索常驻：实时过滤只影响首页网格，不动插件页列表 */
  $('searchInput').addEventListener('input',function(e){homeQuery=e.target.value.trim();renderHome()});
@@ -1914,7 +1919,7 @@ function init(){
  $('btnSaveRepo').onclick=function(){
   var v=$('repoInput').value.trim();
   if(v.indexOf('https://')!==0){$('repoTip').textContent='仓库地址要是 https 开头，没保存。';return}
-  settings.repoUrl=v;setSetting('repoUrl',v);$('repoTip').textContent='已保存。添加新仓库时空壳会先校验清单格式，校验不过不保存。';toast('仓库地址已保存')};
+  settings.repoUrl=v;setSetting('repoUrl',v);$('repoInput').title=v;var rf2=$('repoFull');if(rf2)rf2.textContent='完整地址：'+v;$('repoTip').textContent='已保存。添加新仓库时空壳会先校验清单格式，校验不过不保存。';toast('仓库地址已保存')};
  $('btnRedoGuide').onclick=function(){obStep=0;renderOb();switchPage('onboarding')};
  $('btnObBack').onclick=function(){if(obStep>0){obStep--;renderOb()}};
  $('btnObSkip').onclick=finishOb;
