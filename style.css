@@ -876,3 +876,12 @@ body[data-orient="landscape"] #gameStatus{background:#0000008c;font-size:13px;li
 /* 7.17 自查: 封面L/R贴卡顶缘观感被裁 -> 封面顶内边距12->18, L/R顶距卡顶3->9px; 装饰层非热区 */
 .home-cover{padding-top:18px}
 .hc-console{margin-top:8px}
+
+/* 7.20 自查: TVBox右格空 / 封面右列中段留白
+   奇数张时末卡通栏(grid-column 1/-1), 偶数张不受影响; 搜索过滤后
+   同样生效(1张通栏/3张末卡通栏), 卡内容左对齐不变, 热区随卡变宽。
+   封面标签: kicker下加三枚真功能标签(快进/存档/造型, 均为已有功能),
+   填右列上中段空白, 纯装饰不可点(pointer-events none防误触预期)。 */
+.home-grid>.home-card:last-child:nth-child(odd){grid-column:1/-1}
+.home-cover-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0;pointer-events:none}
+.home-cover-tags span{font-size:11px;font-weight:700;color:var(--accent);border:1px solid currentColor;border-radius:999px;padding:2px 8px;opacity:.85}
