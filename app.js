@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=55,CURRENT_NAME='7.23';
+var CURRENT_CODE=56,CURRENT_NAME='7.24';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -68,7 +68,7 @@ function miniConsoleHTML(styleId){ /* 代码小机身：抽屉/引导预览与�
   '<i class="mc-screen"></i><i class="mc-chin"></i><i class="mc-dpad"></i><i class="mc-ab b"></i><i class="mc-ab a"></i>'+
   '<i class="mc-sel"></i><i class="mc-led"></i></span>';
 }
-function segDesc(s){return String(s).split(' · ').map(function(x){return '<span class="desc-seg">'+esc(x)+'</span>'}).join('')} /* 7.22 说明短语整段不拆字, 只在·处换行 */
+function segDesc(s){var a=String(s).split(' · ');return a.map(function(x,i){return '<span class="desc-seg">'+esc(x)+'</span>'+(i<a.length-1?' <span class="desc-sep">·</span><wbr> ':'')}).join('')} /* 7.24 分段nowrap+分隔符拖尾+wbr真换行机会(相邻span无换行机会会整行溢出), 只在·处换行 */
 function themeCard(t,on,previewCls,onclick,isBody){
  var b=document.createElement('button');b.type='button';
  b.className='ui-theme-card'+(on?' on':'');b.dataset.themeId=t[0];
@@ -91,7 +91,7 @@ function renderBodyStyles(){
   box.appendChild(themeCard(t,settings.bodyStyle===t[0],'pv-body-'+t[0],function(){previewBodyStyle(t)},true));
  });
 }
-function syncDrawerSummary(){var el=$('drawerSummary');if(!el)return;var ui=(UI_THEMES.filter(function(t){return t[0]===settings.uiTheme})[0]||[])[1]||settings.uiTheme;var bd=(BODY_STYLES.filter(function(t){return t[0]===settings.bodyStyle})[0]||[])[1]||settings.bodyStyle;el.textContent='当前预览：'+ui+' · '+bd+'（确认应用才保存）'} /* 7.23 抽屉下半空: 当前选择摘要, 预览即更新 */
+function syncDrawerSummary(){var el=$('drawerSummary');if(!el)return;var ui=(UI_THEMES.filter(function(t){return t[0]===settings.uiTheme})[0]||[])[1]||settings.uiTheme;var bd=(BODY_STYLES.filter(function(t){return t[0]===settings.bodyStyle})[0]||[])[1]||settings.bodyStyle;el.innerHTML=segDesc('当前预览：'+ui+' · '+bd)+'<small class="drawer-summary-note">确认应用才保存</small>'} /* 7.24 摘要主行分段不拆+小字独立行, 不再断词孤行 */
 function syncDrawerSelection(){ /* 只切选中态与对勾徽标，不重建卡片、不重载预览 */
  [['drawerUiThemeList',settings.uiTheme],['drawerBodyStyleList',settings.bodyStyle]].forEach(function(pair){
   var box=$(pair[0]);if(!box)return;
@@ -496,7 +496,7 @@ function renderHomeCover(){
  if(cover)cover.dataset.bodyStyle=body[0]; /* 7.5 正视图代码绘制封面随造型换色，不贴图 */
  var l=loadEntries().filter(function(e){return e.lastPlayedAt>0}).sort(function(a,b){return b.lastPlayedAt-a.lastPlayedAt});
  var last=l[0]||loadEntries()[0];
- if(last){btn.innerHTML='▶ 继续玩<span class="cont-name">'+esc(last.displayName)+'</span>'; /* 7.23 长游戏名独立一行省略, 不再绿/宝石式断词 */sub.textContent=body[1]+' · 上次游玩 '+(last.lastPlayedAt?fmtSlotTime(last.lastPlayedAt):'还没玩过');btn.dataset.entryId=last.id}
+ if(last){btn.innerHTML='▶ 继续玩<span class="cont-name">'+esc(last.displayName)+'</span>'; /* 7.23 长游戏名独立一行省略, 不再绿/宝石式断词 */sub.innerHTML=segDesc(body[1]+' · 上次游玩 '+(last.lastPlayedAt?fmtSlotTime(last.lastPlayedAt):'还没玩过')); /* 7.24 造型段/上次游玩时间段各自nowrap, 只在·处换行, 时间不孤行 */btn.dataset.entryId=last.id}
  else{btn.textContent='▶ 选个游戏开玩';sub.textContent=body[1]+' · 手动选文件，\n不扫描手机';delete btn.dataset.entryId}
 }
 function clearSelectedForReselect(msg){ /* 7.7 继续/条目入口缓存未命中：清掉旧选择、禁用进入，绝不进错旧游戏 */
@@ -781,14 +781,14 @@ function renderObTheme(s){
 function renderOb(){
  var s=OB[obStep],last=OB.length-1;
  $('obTitle').textContent=(obStep+1)+' / '+OB.length+' · '+s.title;
- $('obDesc').textContent=obStep===last?('已选：'+((UI_THEMES.filter(function(t){return t[0]===settings.uiTheme})[0]||[])[1]||'')+' · '+((BODY_STYLES.filter(function(t){return t[0]===settings.bodyStyle})[0]||[])[1]||'')+'。手动选一个游戏，只记名字，不扫描手机。'):s.desc; /* 7.23 末步回显已选风格/造型, 与下方状态框不再重复同一句 */
+ if(obStep===last){var obUi=(UI_THEMES.filter(function(t){return t[0]===settings.uiTheme})[0]||[])[1]||'',obBd=(BODY_STYLES.filter(function(t){return t[0]===settings.bodyStyle})[0]||[])[1]||'';$('obDesc').innerHTML='<span class="phrase-seg">已选：'+esc(obUi)+'</span> <span class="phrase-seg">· '+esc(obBd)+'。</span> <span class="phrase-seg">手动选一个游戏，</span> <span class="phrase-seg">只记名字，</span> <span class="phrase-seg">不扫描手机。</span>'}else $('obDesc').textContent=s.desc; /* 7.24 末步说明分短语nowrap, 只在短语间换行不断词 */
  $('obDots').innerHTML=OB.map(function(_,i){return '<i class="'+(i===obStep?'on':'')+'"></i>'}).join('');
  $('obFolder').classList.toggle('hidden',obStep!==last);
  $('obOptions').classList.toggle('hidden',obStep===last);
  if(s.kind)renderObTheme(s);
  else if(s.key){$('obOptions').className='opt-grid';renderOpts($('obOptions'),s.opts,s.key,s.sw)}
  $('btnObBack').style.visibility=obStep===0?'hidden':'visible';
- $('btnObSkip').style.visibility=obStep===last?'hidden':'visible'; /* 7.22 末步已有完成, 跳过与之重复隐藏 */
+ $('btnObSkip').style.display=obStep===last?'none':''; /* 7.24 末步跳过真移除占位(原visibility:hidden留大空档), 完成按钮flex填满 */
  $('btnObNext').textContent=obStep===last?'完成，开始用':'下一步';
 }
 function finishOb(){setSetting('shell.onboardingDone','1');switchPage('home');toast('设置好了，选游戏开玩')}

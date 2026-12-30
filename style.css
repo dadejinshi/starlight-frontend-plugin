@@ -923,3 +923,22 @@ body[data-orient="portrait"] .game-menu-title{padding:6px 14px 2px}
 #btnHomeContinue .cont-name{display:block;font-size:13px;font-weight:700;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .cheat-master:has(input:disabled){opacity:.45}
 .drawer-summary{margin:14px 2px 4px;padding:12px 14px;border-radius:14px;background:var(--surface,#fff);color:var(--sub,#666);font-size:13px;line-height:1.5;text-align:left}
+
+/* 7.24 自查: 封面时间孤行 / 抽屉摘要断词 / 引导末步断词+导航空档+面板横向内滚
+   封面/摘要走.desc-seg分段nowrap(app.js segDesc), 只在·处换行;
+   摘要小字独立一行。引导说明.phrase-seg短语nowrap只在短语间换行;
+   导航上一步定宽92、完成flex:1填满(末步跳过display:none真移除占位,
+   原visibility:hidden留约70px大空档)。横向内滚根因: 引导网格
+   1fr列min-width:auto被nowrap说明min-content撑宽(卡右缘溢出网格
+   19-32px、.ob scrollW>clientW); 改minmax(0,1fr)+卡min-width:0,
+   说明在卡内分段换行。装饰/引导层, 游戏热区几何零动。 */
+.phrase-seg{white-space:nowrap}
+.drawer-summary-note{display:block;margin-top:2px;font-size:12px}
+.ob-nav #btnObBack{flex:0 0 92px}
+.ob-nav #btnObNext{flex:1 1 auto;min-width:0}
+.ob .opt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ob-theme-card{min-width:0}
+.ob-theme-card small{max-width:100%}
+#page-onboarding .ob{min-width:0}
+.desc-seg+.desc-seg:before{content:none} /* 7.24 分隔符改app.js拖尾输出, 旧伪元素停用防双· */
+#drawerUiThemeList small wbr,#drawerBodyStyleList small wbr{display:none} /* 7.24 抽屉卡说明保单行省略, wbr不许在nowrap里断行 */
