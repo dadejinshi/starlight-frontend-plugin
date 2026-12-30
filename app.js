@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=39,CURRENT_NAME='7.7';
+var CURRENT_CODE=40,CURRENT_NAME='7.8';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -990,13 +990,13 @@ function refreshRomCacheInfo(){
   var b=$('btnClearRomCache');if(b)b.disabled=!info.count;
  }).catch(function(){});
 }
-var frameCount=0,endedFrameCount=0,frameWatchTimer=null,framePollTimer=null,watchdogTrippedGen=0,watchdogFrameCount=0,frameProbeCanvas=null,firstFrameAt=0,startTimingRef=null;
+var frameCount=0,endedFrameCount=0,frameWatchTimer=null,framePollTimer=null,watchdogTrippedGen=0,watchdogFrameCount=0,frameProbeCanvas=null,firstFrameAt=0,startTimingRef=null,coreCbMod=null,coreCbGen=0,coreCbBytes=0;
 /* 7.2 判活只看帧：frameCount持续增长=内核在跑，永不因探针黑failStart/停gameRunning/禁用存档。
    litSeen/probe* 只是canvas亮像素探针(纯诊断渲染)：WebGL未开preserveDrawingBuffer时
    2D drawImage在合成后读必黑(7.0误报根因)，故探针改ended回调内gl.readPixels同步采样；
    读不到也只记诊断行，不触发任何失败路径。仅frameCount=0(真无帧)才走卡住failStart。 */
 var litSeen=false,probeAttempts=0,probeLitCount=0,lastProbeRatio=0,lastProbeErr='',probeMethod='',probeGL=null,probeGLChecked=false,savePresetNote='';
-function diagStr(){var c=$('emuCanvas');var d='frameCount='+frameCount+' 探针='+(litSeen?'亮':'黑')+'('+probeLitCount+'/'+probeAttempts+',亮比'+lastProbeRatio.toFixed(3)+(probeMethod?','+probeMethod:'')+(lastProbeErr?',探针错:'+lastProbeErr:'')+') canvas='+(c?c.width+'x'+c.height:'无')+(savePresetNote?' '+savePresetNote:'');window.__xyWatchdog={frameCount:frameCount,endedFrameCount:endedFrameCount,litSeen:litSeen,probeAttempts:probeAttempts,probeLitCount:probeLitCount,lastProbeRatio:lastProbeRatio,probeMethod:probeMethod,lastProbeErr:lastProbeErr,gameRunning:gameRunning,watchdogTripped:watchdogTrippedGen!==0,diag:d};return d}
+function diagStr(){var c=$('emuCanvas');var d='frameCount='+frameCount+' 探针='+(litSeen?'亮':'黑')+'('+probeLitCount+'/'+probeAttempts+',亮比'+lastProbeRatio.toFixed(3)+(probeMethod?','+probeMethod:'')+(lastProbeErr?',探针错:'+lastProbeErr:'')+') canvas='+(c?c.width+'x'+c.height:'无')+(savePresetNote?' '+savePresetNote:'');var _gs=$('gameStatus');if(_gs)_gs.title=d;window.__xyWatchdog={frameCount:frameCount,endedFrameCount:endedFrameCount,litSeen:litSeen,probeAttempts:probeAttempts,probeLitCount:probeLitCount,lastProbeRatio:lastProbeRatio,probeMethod:probeMethod,lastProbeErr:lastProbeErr,gameRunning:gameRunning,watchdogTripped:watchdogTrippedGen!==0,diag:d};return d}
 function yieldFrame(){return new Promise(function(r){requestAnimationFrame(function(){setTimeout(r,0)})})}
 function ensureRomMemfs(mod){try{mod.FS.mkdir('/rom')}catch(e){}try{mod.FS.mount(mod.FS.filesystems.MEMFS,{},'/rom')}catch(e){}}
 /* 同步分片写：不再每片 yield 一帧+刷进度（32MB 原来白等 8 帧）；纯 memcpy，写完立刻 loadGame */
@@ -1033,7 +1033,7 @@ function noteFrame(mod,gen,ended){
   /* 探针只在ended回调内同步读(帧刚画完、合成清缓冲前)；纯诊断，黑也不判死 */
   if(!litSeen&&(endedFrameCount===1||endedFrameCount%30===0))probeCanvas();
   /* 真黑屏不掩盖也不误停：约5秒探针仍黑只把诊断写状态行，用户看得见、存读档不受影响 */
-  if(!litSeen&&endedFrameCount===300)setStatus('运行中 · 探针黑仅诊断(帧在增长不误停) · '+diagStr());
+  if(!litSeen&&endedFrameCount===300)diagStr();setStatus('运行中');
  }
  if(watchdogTrippedGen===gen){
   if(frameCount>watchdogFrameCount)recoverWatchdog(mod,gen);
@@ -1095,10 +1095,15 @@ function armFrameWatch(mod,gen,bytesLen){
  frameCount=0;endedFrameCount=0;watchdogTrippedGen=0;watchdogFrameCount=0;litSeen=false;probeAttempts=0;probeLitCount=0;lastProbeRatio=0;lastProbeErr='';probeMethod='';
  clearTimeout(frameWatchTimer);clearInterval(framePollTimer);
  /* 必须在 loadGame 成功后注册:载入前注册会被核心重置,画面已出但计数仍为0而误报(魂金实证) */
- try{mod.addCoreCallbacks({
-  videoFrameStartedCallback:function(){noteFrame(mod,gen,false)},
-  videoFrameEndedCallback:function(){noteFrame(mod,gen,true)},
-  coreCrashedCallback:function(){if(gen===startGen)setStatus('内核崩溃：这个大包可能超出当前开源内核支持，点菜单退出换游戏 · '+diagStr())}})}catch(e){}
+ /* 7.8 watchdog陈旧根治：核心回调只注册一次，闭包读最新coreCbGen/Mod。
+    旧版每次重进都addCoreCallbacks新闭包，核心只认首个(旧gen)回调，
+    noteFrame因gen!==startGen全丢弃，fc停在10不刷新。 */
+ coreCbMod=mod;coreCbGen=gen;coreCbBytes=bytesLen;
+ /* quitGame会清回调，必须每次arm都重注册；闭包读最新gen防旧闭包丢弃 */
+  try{mod.addCoreCallbacks({
+   videoFrameStartedCallback:function(){noteFrame(coreCbMod,coreCbGen,false)},
+   videoFrameEndedCallback:function(){noteFrame(coreCbMod,coreCbGen,true)},
+   coreCrashedCallback:function(){if(coreCbGen===startGen){diagStr();setStatus('内核崩溃：大包可能超出当前内核支持，点菜单退出换游戏')}}})}catch(e){}
  var polls=0,lastPollCount=0;
  framePollTimer=setInterval(function(){
   polls++;
@@ -1120,7 +1125,7 @@ function armFrameWatch(mod,gen,bytesLen){
     if(frameCount>fc0||emuPaused||document.hidden||!$('gameMenu').classList.contains('hidden')){
      diagStr(); /* 判活，诊断留痕 */
     }else{
-     setStatus('运行中 · 帧暂未增长(探针仅诊断) · '+diagStr());
+     diagStr();setStatus('运行中 · 帧暂未增长');
     }
    },1000);
    return;
@@ -1128,7 +1133,7 @@ function armFrameWatch(mod,gen,bytesLen){
   /* 真无帧才卡住 */
   watchdogTrippedGen=gen;watchdogFrameCount=frameCount;
   try{mod.pauseGame()}catch(e){}
-  failStart('卡住检测：'+Math.round(bytesLen/1048576)+'MB大包10秒无画面无帧回调。GBA上限32MB，若为64MB扩容包需celio类银行切换内核；点重试。'+diagStr(),'retry');
+  diagStr();failStart('卡住检测：'+Math.round(bytesLen/1048576)+'MB大包10秒无画面。GBA上限32MB，64MB扩容包需银行切换内核；点重试。','retry');
   if(!framePollTimer){
    var latePolls=0;
    framePollTimer=setInterval(function(){

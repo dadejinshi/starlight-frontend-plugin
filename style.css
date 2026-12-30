@@ -766,3 +766,9 @@ body[data-body-style="landscape"] .screen-frame{background:#101012}
 .hc-cloud.c1{left:52%;top:22%}
 .hc-cloud.c2{left:78%;top:12%}
 #btnHomeContinue{font-size:16px}
+
+/* 7.8 状态行不压画面：竖屏画面槽52-268，游戏名272，状态289-303，下巴312，互不重叠；
+   状态行限宽324与画面槽同宽、单行省略、pointer-events none不挡下巴钮；
+   横屏画面槽22-322，状态326-340，下巴344。诊断串只进title/window，不进状态行。 */
+#gameStatus{pointer-events:none;max-width:324px}
+body[data-orient="landscape"] #gameStatus{max-width:450px}
