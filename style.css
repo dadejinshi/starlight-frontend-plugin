@@ -942,3 +942,6 @@ body[data-orient="portrait"] .game-menu-title{padding:6px 14px 2px}
 #page-onboarding .ob{min-width:0}
 .desc-seg+.desc-seg:before{content:none} /* 7.24 分隔符改app.js拖尾输出, 旧伪元素停用防双· */
 #drawerUiThemeList small wbr,#drawerBodyStyleList small wbr{display:none} /* 7.24 抽屉卡说明保单行省略, wbr不许在nowrap里断行 */
+
+/* 7.25 desc-sep整段nowrap贴住前段, 防·落行首 */
+.desc-sep{white-space:nowrap}
