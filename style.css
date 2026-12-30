@@ -379,7 +379,6 @@ body[data-ui-theme="carbon"]{--pagebg:#ffffff;--surface:#ffffff;--line:#d8dde3;-
 .ui-theme-preview{width:54px;height:72px;flex:none;border-radius:10px;padding:8px 7px;display:flex;flex-direction:column;gap:6px;background:#f4f6f9;border:1px solid #e6eaf0}
 .ui-theme-preview i{display:block;height:12px;border-radius:6px;background:#fff;box-shadow:0 1px 4px #0001}
 .ui-theme-preview i:first-child{height:8px;width:60%;background:#c9d2e0;box-shadow:none}
-.ui-theme-body-img{width:54px;height:72px;flex:none;border-radius:10px;object-fit:cover;object-position:center 18%;border:1px solid #e6eaf0;background:#e8e8e4}
 .pv-material{border-radius:16px;background:#eef2f7}.pv-material i{border-radius:99px}
 .pv-fluent{border-radius:6px;background:#f5f7fa}.pv-fluent i{border-radius:3px;border:1px solid #dde3ec;box-shadow:none}
 .pv-carbon{border-radius:0;background:#fff}.pv-carbon i{border-radius:0;border:1px solid #d8dde3;box-shadow:none}.pv-carbon i:first-child{background:#7292c4;width:5px;height:14px}
@@ -433,7 +432,6 @@ body[data-ui-theme="carbon"] #bottomNav button.on{box-shadow:inset 0 3px 0 #7292
 .drawer-handle{position:fixed;left:0;top:42%;z-index:25;width:18px;height:64px;border:0;border-radius:0 12px 12px 0;background:#0006;color:#fff;font-size:16px;cursor:pointer;padding:0;backdrop-filter:blur(6px)}
 /* —— 现代极简竖屏（总经理9ca4：浅灰磨砂/金月/灰蓝圆键/点阵喇叭） —— */
 body[data-body-style="modern"] .body-frame{background:linear-gradient(155deg,#e6e6e1,#d6d6d0 45%,#c6c6c0 80%,#bdbdb6);border-radius:44px;box-shadow:inset 0 3px 5px #ffffffcc,inset 0 -10px 20px #0002,0 22px 44px #0009}
-body[data-body-style="modern"] .screw,body[data-body-style="modern"] .model,body[data-body-style="modern"] .power{display:none}
 body[data-body-style="modern"] .screen-frame{background:linear-gradient(160deg,#3c3f45,#232529);border-radius:20px}
 body[data-body-style="modern"] .top-logo{color:#4a4a46}
 body[data-body-style="modern"] .chin-btn{background:linear-gradient(180deg,#dededa,#c9c9c3);color:#55554f;border-radius:12px;box-shadow:0 3px 0 #a9a9a2,inset 0 1px 2px #fff}
@@ -445,40 +443,28 @@ body[data-body-style="modern"] .speaker{transform:none;right:52px;top:770px;widt
 body[data-body-style="modern"] .speaker i{display:none}
 /* —— 星夜黑竖屏（星曜fe5a：纯黑/金环圆键/星点/下巴底栏） —— */
 body[data-body-style="starnight"] .body-frame{background:radial-gradient(circle at 78% 8%,#ffffff22 0 1px,transparent 2px),radial-gradient(circle at 18% 30%,#ffffff1c 0 1px,transparent 2px),radial-gradient(circle at 62% 62%,#ffffff14 0 1px,transparent 2px),linear-gradient(160deg,#1d1d1f,#111112 55%,#0a0a0b);border-radius:40px;box-shadow:inset 0 2px 4px #ffffff2a,inset 0 -10px 22px #000,0 22px 44px #000d}
-body[data-body-style="starnight"] .screw,body[data-body-style="starnight"] .model,body[data-body-style="starnight"] .speaker,body[data-body-style="starnight"] .power{display:none}
-body[data-body-style="starnight"] .top-logo{color:#d8c9a3;left:138px}
+body[data-body-style="starnight"] .top-logo{color:#d8c9a3}
 body[data-body-style="starnight"] .screen-frame{background:#0d0d0e;border:1px solid #8a7850;border-radius:18px}
-body[data-body-style="starnight"] .lr-btn{top:16px!important;width:92px;height:38px;line-height:38px;border-radius:14px 14px 4px 4px;background:linear-gradient(180deg,#2a2a2c,#171718);color:#cfc4a8;box-shadow:inset 0 0 0 1px #554a31,0 3px 8px #000a}
-body[data-body-style="starnight"] .lr-btn[data-key="L"]{left:24px!important}
-body[data-body-style="starnight"] .lr-btn[data-key="R"]{left:296px!important}
+body[data-body-style="starnight"] .lr-btn{background:linear-gradient(180deg,#2a2a2c,#171718);color:#cfc4a8;box-shadow:inset 0 0 0 1px #554a31,0 5px 0 #000,inset 0 2px 3px #ffffff22}
 body[data-body-style="starnight"] .ab-btn{background:radial-gradient(circle at 34% 28%,#333335,#171718 60%,#0c0c0d);color:#d8c9a3;box-shadow:inset 0 0 0 2px #a69060,0 8px 18px #000c,inset 0 3px 6px #ffffff22}
-body[data-body-style="starnight"] .sel-start-btn{top:724px!important;transform:none;background:#171718;color:#cfc4a8;box-shadow:inset 0 0 0 1px #554a31,0 4px 10px #000a}
-body[data-body-style="starnight"] .sel-start-btn[data-key="SELECT"]{left:92px!important}
-body[data-body-style="starnight"] .sel-start-btn[data-key="START"]{left:216px!important}
-body[data-body-style="starnight"] .sel-start-btn.on{transform:translateY(3px)}
-body[data-body-style="starnight"] .chin-btn{top:816px!important;width:70px;height:58px;border-radius:14px;background:linear-gradient(180deg,#222224,#141415);color:#d8c9a3;box-shadow:inset 0 1px 0 #a6906066,0 -4px 14px #000a;font-size:14px}
-body[data-body-style="starnight"] .chin-btn[data-action="FAST_FORWARD"]{left:16px!important}
-body[data-body-style="starnight"] .chin-btn[data-action="SAVE"]{left:92px!important}
-body[data-body-style="starnight"] .chin-btn[data-action="MENU"]{left:168px!important;background:linear-gradient(180deg,#2e2a20,#1c1913);color:#ecd9a8}
-body[data-body-style="starnight"] .chin-btn[data-action="LOAD"]{left:244px!important}
-body[data-body-style="starnight"] .chin-btn[data-action="ROTATE"]{left:320px!important}
-body[data-body-style="starnight"] #gameNameSmall{color:#a99f83}
+body[data-body-style="starnight"] .sel-start-btn{background:#171718;color:#cfc4a8;box-shadow:inset 0 0 0 1px #554a31,0 4px 0 #000}
+body[data-body-style="starnight"] .chin-btn{background:linear-gradient(180deg,#222224,#141415);color:#d8c9a3;box-shadow:inset 0 1px 0 #a6906066,0 4px 0 #000}
+body[data-body-style="starnight"] .chin-btn[data-action="MENU"]{background:linear-gradient(180deg,#2e2a20,#1c1913);color:#ecd9a8}
+body[data-body-style="starnight"] #gameNameSmall{color:#d8c9a3}
 /* —— 透明壳竖屏（总经理40af：透壳/绿电路板/银电池/橙排线/透明键/螺丝） —— */
 body[data-body-style="clear"] .body-frame{background:repeating-linear-gradient(0deg,#ffffff14 0 1px,transparent 1px 26px),repeating-linear-gradient(90deg,#ffffff14 0 1px,transparent 1px 26px),linear-gradient(155deg,#d9eadf,#a9cbb4 45%,#8fb79c 78%,#7aa78a);border-radius:36px;box-shadow:inset 0 0 0 3px #ffffff88,inset 0 6px 18px #ffffff99,inset 0 -12px 24px #355c4355,0 22px 44px #0009}
 body[data-body-style="clear"] .body-frame:before{content:"";position:absolute;left:118px;top:560px;width:150px;height:190px;border-radius:10px;background:linear-gradient(160deg,#f2f2ee,#cfcfc8 60%,#b5b5ac);box-shadow:inset 0 0 0 2px #0002,0 4px 12px #0003}
 body[data-body-style="clear"] .body-frame:after{content:"";position:absolute;right:36px;top:120px;width:26px;height:300px;border-radius:6px;background:repeating-linear-gradient(90deg,#d9ab7e 0 3px,#b9916b 3px 6px);opacity:.85;box-shadow:0 2px 8px #0003}
-body[data-body-style="clear"] .model,body[data-body-style="clear"] .speaker,body[data-body-style="clear"] .power{display:none}
-body[data-body-style="clear"] .top-logo{color:#3d4a40;z-index:4}
-body[data-body-style="clear"] .screen-frame{background:#14161a;border-radius:16px;z-index:2}
+body[data-body-style="clear"] .top-logo{color:#3d4a40}
+body[data-body-style="clear"] .screen-frame{background:#14161a}
 body[data-body-style="clear"] .chin-btn{background:#ffffff55;color:#33413a;border-radius:99px;box-shadow:inset 0 0 0 1.5px #ffffffaa,0 3px 8px #355c4333;backdrop-filter:blur(3px)}
 body[data-body-style="clear"] .chin-menu-btn{background:#ffffff88;color:#24352b}
 body[data-body-style="clear"] .lr-btn{background:#ffffff4d;color:#5a6a5f;border-radius:99px;box-shadow:inset 0 0 0 1.5px #ffffff99,0 4px 10px #355c4333}
 body[data-body-style="clear"] .ab-btn{background:radial-gradient(circle at 34% 28%,#ffffffcc,#ffffff55 55%,#ffffff33);color:#5a6a5f;box-shadow:inset 0 0 0 2px #ffffffbb,inset 0 -6px 12px #355c4333,0 10px 18px #355c4344}
 body[data-body-style="clear"] .sel-start-btn{background:#ffffff55;color:#4a5a4f;box-shadow:inset 0 0 0 1.5px #ffffffaa,0 4px 10px #355c4333}
-body[data-body-style="clear"] #gameNameSmall{color:#33413a}
+body[data-body-style="clear"] #gameNameSmall{color:#d7dae0}
 /* —— 横屏现代（星曜a373：深灰横机/肩键/底栏卡片键） —— */
 body[data-body-style="landscape"] .body-frame{background:linear-gradient(160deg,#3d3d3f,#2a2a2c 55%,#1f1f21);border-radius:52px;box-shadow:inset 0 3px 6px #ffffff2a,inset 0 -12px 24px #000a,0 24px 48px #000c}
-body[data-body-style="landscape"] .screw{display:none}
 body[data-body-style="landscape"] .screen-frame{background:#101012;border-radius:20px}
 body[data-body-style="landscape"] .lr-btn{background:linear-gradient(180deg,#434345,#2e2e30);color:#d8d8da;border-radius:20px;box-shadow:0 5px 0 #171718,inset 0 2px 3px #ffffff2a}
 body[data-body-style="landscape"] .ab-btn{background:radial-gradient(circle at 34% 28%,#555557,#38383a 60%,#262628);color:#e2e2e4;box-shadow:0 7px 0 #141415,inset 0 3px 5px #ffffff2a,0 12px 18px #000a}
@@ -486,7 +472,6 @@ body[data-body-style="landscape"] .chin-btn{background:linear-gradient(180deg,#3
 body[data-body-style="landscape"] .chin-menu-btn{background:linear-gradient(180deg,#4c4c4e,#38383a);color:#fff}
 body[data-body-style="landscape"] .sel-start-btn{background:linear-gradient(180deg,#3a3a3c,#2b2b2d);color:#d8d8da;box-shadow:0 4px 0 #141415,inset 0 1px 2px #ffffff22}
 body[data-body-style="landscape"] .top-logo{color:#d8d8da}
-body[data-body-style="landscape"] .model,body[data-body-style="landscape"] .speaker{display:none}
 /* 1989原造型：不加覆盖，沿用原机身样式 */
 .drawer-foot{display:flex;gap:12px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--pagebg,#f4f6f9)}
 .drawer-foot .ghost-btn{flex:0 0 96px}.drawer-foot .big-btn{margin:0}
@@ -502,7 +487,6 @@ body[data-body-style="landscape"] .model,body[data-body-style="landscape"] .spea
 .body-frame{box-shadow:inset 0 3px 5px #ffffff99,inset 0 -10px 18px #0003,inset 4px 0 7px #fff6,inset -5px 0 9px #0002,0 24px 48px #000c}
 .screen-frame{box-shadow:inset 0 2px 4px #fff5,inset 0 -4px 7px #000,inset 2px 0 4px #fff2,0 5px 12px #0008}
 /* 星夜黑L/R上移至8-40，止于画面框顶40，零压画面槽 */
-body[data-body-style="starnight"] .lr-btn{top:8px!important;height:32px;line-height:32px}
 /* 横屏L/R top28位于画面框左右外侧(L止152<221,R起763>695)，不遮挡，材质加强 */
 body[data-orient="landscape"] .lr-btn{top:28px!important}
 body[data-body-style="modern"] .body-frame{background:repeating-linear-gradient(0deg,#ffffff10 0 1px,transparent 1px 4px),linear-gradient(155deg,#e8e8e3,#d6d6d0 45%,#c4c4be 80%,#b9b9b2)}
@@ -511,32 +495,8 @@ body[data-body-style="starnight"] .ab-btn{box-shadow:inset 0 0 0 2px #9a855c,ins
 body[data-body-style="clear"] .body-frame{box-shadow:inset 0 0 0 3px #ffffff99,inset 0 8px 22px #ffffffaa,inset 0 -14px 28px #2c5c3d44,inset 5px 0 12px #ffffff66,0 24px 48px #0009}
 body[data-body-style="landscape"] .body-frame{background:repeating-linear-gradient(90deg,#ffffff08 0 1px,transparent 1px 5px),linear-gradient(160deg,#404042,#2a2a2c 55%,#1d1d1f)}
 
-/* 6.8 透明壳照原图重做：SVG机身底图(PCB/电池/排线/螺丝/亚克力) */
-body[data-body-style="clear"] .body-frame{background:url(clear-body.svg) center/100% 100% no-repeat;border-radius:38px;box-shadow:inset 0 0 0 2px #ffffffcc,inset 0 10px 24px #ffffff88,inset 0 -14px 28px #2c5c3d33,0 24px 48px #0009}
-body[data-body-style="clear"] .body-frame:before,body[data-body-style="clear"] .body-frame:after{content:none;display:none}
-body[data-body-style="clear"] .top-logo{color:#4a4a44;z-index:4;text-shadow:0 1px 0 #fff}
-body[data-body-style="clear"] .screen-frame{background:#101216;border-radius:16px;box-shadow:inset 0 0 0 2px #2c2e33,0 4px 14px #0006;z-index:2}
-body[data-body-style="clear"] .chin-btn,body[data-body-style="clear"] .lr-btn,body[data-body-style="clear"] .sel-start-btn{background:linear-gradient(160deg,#ffffffb8,#ffffff66 55%,#ffffff40);color:#2f3a33;border:2px solid #5f7266;box-shadow:inset 0 2px 4px #ffffffee,inset 0 -5px 10px #355c4333,0 5px 12px #355c4344;backdrop-filter:blur(2px)}
-body[data-body-style="clear"] .ab-btn{background:radial-gradient(circle at 34% 28%,#ffffffdd,#ffffff88 55%,#ffffff55);color:#3c4a41;border:2.5px solid #5f7266;box-shadow:inset 0 0 0 5px #ffffff55,inset 0 -7px 13px #355c4333,0 10px 18px #355c4344}
-body[data-body-style="clear"] .cross-btn,body[data-body-style="clear"] .cross-center{background:linear-gradient(180deg,#4a4d52,#2c2e33);border:1px solid #ffffff66}
-body[data-body-style="clear"] .screw{display:none}
-body[data-orient="landscape"][data-body-style="clear"] .body-frame{background-size:cover}
-
-/* 6.8贴图版：原图机身贴图底+透明热区，CSS画作兜底 */
-body[data-body-style="clear"] .body-frame{background:url(clear-body.jpg) center/100% 100% no-repeat}
-body[data-body-style="modern"] .body-frame{background:url(modern-body.jpg) center/100% 100% no-repeat}
-body[data-body-style="starnight"] .body-frame{background:url(starnight-body.jpg) center/100% 100% no-repeat}
-body[data-orient="landscape"][data-body-style="landscape"] .body-frame{background:url(landscape-body.jpg) center/100% 100% no-repeat}
-body[data-body-style="clear"] .top-logo,body[data-body-style="modern"] .top-logo,body[data-body-style="starnight"] .top-logo,body[data-body-style="clear"] .speaker,body[data-body-style="modern"] .speaker,body[data-body-style="starnight"] .speaker,body[data-body-style="clear"] .model,body[data-body-style="modern"] .model,body[data-body-style="starnight"] .model{display:none}
-body[data-body-style="clear"] .screen-frame,body[data-body-style="modern"] .screen-frame,body[data-body-style="starnight"] .screen-frame{background:transparent;box-shadow:none}
-body[data-body-style="clear"] .chin-btn,body[data-body-style="modern"] .chin-btn,body[data-body-style="starnight"] .chin-btn,body[data-body-style="clear"] .lr-btn,body[data-body-style="modern"] .lr-btn,body[data-body-style="starnight"] .lr-btn,body[data-body-style="clear"] .ab-btn,body[data-body-style="modern"] .ab-btn,body[data-body-style="starnight"] .ab-btn,body[data-body-style="clear"] .sel-start-btn,body[data-body-style="modern"] .sel-start-btn,body[data-body-style="starnight"] .sel-start-btn{background:transparent;color:transparent;border:2px solid transparent;box-shadow:none;backdrop-filter:none}
-body[data-body-style="clear"] .chin-btn,body[data-body-style="clear"] .lr-btn,body[data-body-style="clear"] .ab-btn,body[data-body-style="clear"] .sel-start-btn{border-color:#5f726688}
-body[data-body-style="clear"] .cross-btn,body[data-body-style="modern"] .cross-btn,body[data-body-style="starnight"] .cross-btn,body[data-body-style="clear"] .cross-center,body[data-body-style="modern"] .cross-center,body[data-body-style="starnight"] .cross-center{background:transparent;color:transparent;border:0;box-shadow:none}
-body[data-body-style="clear"] .cross-center:after,body[data-body-style="modern"] .cross-center:after,body[data-body-style="starnight"] .cross-center:after{display:none}
-body[data-body-style="clear"] .on,body[data-body-style="modern"] .on,body[data-body-style="starnight"] .on{background:#ffffff55!important;box-shadow:inset 0 0 0 2px #ffffffaa!important}
-
 /* —— 7.0 审计修复：玫红全线降饱和（#c27186 饱和0.42 → #8f6b76 饱和0.25）+ 引导2x2机身预览卡居中 ——
-   只覆盖界面层变量/引导布局，机身贴图与按键热区一字不动 */
+   只覆盖界面层变量/引导布局 */
 body,body[data-ui-theme],body[data-theme]{--accent:#8f6b76}
 .big-btn{background:var(--accent)}
 .ob-dots i.on{background:var(--accent)}
@@ -551,30 +511,17 @@ body[data-ui-theme="material"] #bottomNav button.on{background:#eee6e9}
 .ob .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;justify-content:stretch;margin:16px 0}
 .ob .opt-grid .opt{width:100%;min-height:48px}
 .ob .opt-grid .opt:nth-child(3):last-child{grid-column:1/-1}
-/* 风格/造型2x2预览卡：造型用真机身贴图，风格用小预览 */
+/* 风格/造型2x2预览卡：造型用代码小机身，风格用小预览 */
 .ob-theme-card{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;padding:12px 10px;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:16px;cursor:pointer;text-align:center}
 .ob-theme-card b{font-size:15px}
 .ob-theme-card small{color:var(--sub);font-size:12px;line-height:1.45}
 .ob-theme-card.on{border-color:var(--accent);background:#f1e9eb}
 .ob-theme-card .ui-theme-preview{margin:2px auto}
-.ob-body-img{width:100%;height:118px;object-fit:cover;object-position:center 18%;border-radius:12px;display:block;background:#e8e8e4}
 .ob-check{font-size:12px;font-weight:700;color:var(--accent)}
 
-/* —— 7.3 P0/P1：菜单触摸 + 星夜黑可见性（只动 starnight，不回归 clear/modern/landscape 与 16 组合） ——
-   菜单/重试在 #canvas 内：touch-action manipulation 防双击缩放延迟与手势取消，菜单保留纵向滚动 */
+/* 7.3 菜单触摸：#canvas 内按钮 touch-action 防双击缩放延迟与手势取消，菜单保留纵向滚动 */
 .game-menu{touch-action:pan-y}
 .game-menu button,#btnRetryGame{touch-action:manipulation}
-/* 星夜黑：6.8 贴图版把覆盖键设 transparent 只靠印刷键，黑底上 L/R 不可见、Select/Start 极淡（7.2 截图）。
-   改半透明深底+金描边+可见文字；半透明保留印刷键透出，错位时双影风险靠截图复验（见 acc73 清单） */
-body[data-body-style="starnight"] .lr-btn{background:linear-gradient(180deg,#343438d9,#171718d9);color:#ecd9a8;border-color:#a69060;box-shadow:inset 0 0 0 1px #a6906088,0 3px 8px #000a;text-shadow:0 1px 2px #000}
-body[data-body-style="starnight"] .sel-start-btn{background:linear-gradient(180deg,#2c2c2ed9,#171718d9);color:#ecd9a8;border-color:#a69060;box-shadow:inset 0 0 0 1px #a6906088,0 4px 10px #000a;text-shadow:0 1px 2px #000}
-/* 下巴胶囊：top 816->808 上移 8（高 58，底 874->866，避下沿裁切；与印刷胶囊错位风险截图复验），底/描边/文字提亮 */
-body[data-body-style="starnight"]:not([data-orient="landscape"]) .chin-btn{top:808px!important}
-body[data-body-style="starnight"] .chin-btn{background:linear-gradient(180deg,#2e2e30d9,#141415d9);color:#ecd9a8;border-color:#a6906066;box-shadow:inset 0 1px 0 #a6906088,0 -4px 14px #000a;text-shadow:0 1px 2px #000}
-body[data-body-style="starnight"] .chin-btn[data-action="MENU"]{background:linear-gradient(180deg,#3a3424e6,#1c1913e6);color:#f5e3b0;border-color:#c9ab6a}
-/* 星夜黑+强制横屏：下巴/Select/Start 回横屏几何（旧 816/724 在 412 高画布外，菜单够不着）；不在 16 组合内 */
-body[data-orient="landscape"][data-body-style="starnight"] .sel-start-btn{top:300px!important}
-
 /* 7.4 风格卡真实配色预览：色值与 body[data-ui-theme] 变量逐一对齐（pagebg/surface/card/accent/ink/radius） */
 .ui-theme-preview{position:relative;overflow:hidden}
 .ui-theme-preview i{margin:0}
@@ -636,10 +583,9 @@ body[data-ui-theme="carbon"] .home-cover{border-radius:2px}
 body[data-ui-theme="carbon"] #btnHomeContinue{border-radius:2px;background:#161616}
 
 /* 7.6候选 总经理P1：卡片说明不断词 + 抽屉四风格/四造型一屏可见 */
-.home-desc,.plugin-card p,.sub-card p,.ui-theme-main small,.ob-theme-card small{word-break:keep-all;overflow-wrap:anywhere;line-break:strict;text-wrap:pretty}
+.home-desc,.plugin-card p,.sub-card p,.ui-theme-main small,.ob-theme-card small{word-break:normal;overflow-wrap:break-word;line-break:strict;text-wrap:pretty}
 #drawerUiThemeList,#drawerBodyStyleList{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #drawerUiThemeList .ui-theme-card,#drawerBodyStyleList .ui-theme-card{flex-direction:column;align-items:stretch;gap:6px;padding:10px;margin:0;min-height:118px}
-#drawerUiThemeList .ui-theme-preview,#drawerBodyStyleList .ui-theme-body-img{width:100%;height:44px}
 #drawerUiThemeList .ui-theme-main b,#drawerBodyStyleList .ui-theme-main b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #drawerUiThemeList .ui-theme-main small,#drawerBodyStyleList .ui-theme-main small{font-size:11px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #drawerUiThemeList .ui-theme-check,#drawerBodyStyleList .ui-theme-check{position:absolute}
@@ -647,3 +593,176 @@ body[data-ui-theme="carbon"] #btnHomeContinue{border-radius:2px;background:#1616
 .drawer-scroll-hint{margin:0 2px 8px;font-size:12px;color:var(--sub)}
 #drawerUiThemeList .ui-theme-card,#drawerBodyStyleList .ui-theme-card{position:relative}
 #drawerUiThemeList .ui-theme-check,#drawerBodyStyleList .ui-theme-check{top:6px;right:6px;z-index:2}
+
+/* ===== 7.7 真界面（删贴图层后代码绘制）=====
+   铁律：四造型只换材质/配色变量，不改几何——机身/画面槽(324x216,3:2)/下巴/L/R/十字/A/B/Select/Start
+   共用同一套 DOM 坐标（412x915 单系数），视觉即热区同一 DOM，不存在贴图与热区错位双影。
+   横屏几何只由 data-orient 决定，与造型无关。 */
+.body-frame{border-radius:36px 36px 56px 36px}
+.screen-frame{border-radius:14px 14px 34px 14px}
+.chin-btn{border-radius:14px}
+.lr-btn{border-radius:16px}
+.sel-start-btn{border-radius:24px}
+.top-logo,.speaker,.model,.power,.screw{display:block}
+.power{display:block}
+.speaker{right:44px;top:780px;width:84px;height:84px;transform:none;background:radial-gradient(circle,var(--speaker-dot,#6d6d66) 2.2px,transparent 2.8px);background-size:14px 14px}
+.speaker i{display:none}
+body[data-body-style="modern"]{--speaker-dot:#6d6d66}
+body[data-body-style="starnight"]{--speaker-dot:#8a7850}
+body[data-body-style="landscape"]{--speaker-dot:#555557}
+body[data-body-style="clear"]{--speaker-dot:#4a6a55}
+body[data-body-style="starnight"] .screw{background:radial-gradient(circle at 35% 30%,#d8c9a3,#8a7850 55%,#4a3f28)}
+body[data-body-style="starnight"] .model{color:#8a7850}
+body[data-body-style="landscape"] .model{color:#9a9a9c}
+body[data-body-style="clear"] .model{color:#33503e}
+body[data-body-style="landscape"] .power{color:#d8d8da}
+/* 按下反馈：位移+阴影收缩（视觉即热区，按下看得见） */
+.lr-btn.on{transform:translateY(3px);box-shadow:0 2px 0 #83807a,inset 0 2px 3px #fff}
+.cross-btn.on{transform:translateY(2px);box-shadow:inset 0 2px 3px #fff4,inset 0 -2px 4px #000,0 2px 4px #0009}
+.chin-btn:active{transform:translateY(3px)}
+/* 透明壳内部件代码画：PCB 网格走线+焊盘+芯片（背景层）、银电池(:before)、橙排线(:after)、螺丝(.screw DOM) */
+body[data-body-style="clear"] .body-frame{
+ background:
+  linear-gradient(160deg,#3a3d44,#22242a) 204px 404px/58px 42px no-repeat,
+  radial-gradient(circle,#d9c27a 2px,transparent 2.6px) 0 0/34px 34px,
+  repeating-linear-gradient(0deg,#2f6a45 0 2px,transparent 2px 26px),
+  repeating-linear-gradient(90deg,#2f6a45 0 2px,transparent 2px 26px),
+  linear-gradient(155deg,#bfe0cc,#8fc7a4 45%,#6fae86 78%,#5c9a74);
+ box-shadow:inset 0 0 0 3px #ffffffaa,inset 0 8px 22px #ffffff88,inset 0 -14px 28px #2c5c3d44,0 24px 48px #0009}
+body[data-body-style="clear"] .body-frame:before{content:"Li-ion 3.7V";position:absolute;left:112px;top:552px;width:164px;height:196px;border-radius:10px;
+ background:linear-gradient(160deg,#f4f4f0,#d2d2ca 60%,#b8b8ae);box-shadow:inset 0 0 0 2px #0002,inset 0 14px 0 #c9a86a,0 4px 12px #0003;
+ color:#6a6a62;font-size:12px;font-weight:700;letter-spacing:1px;text-align:center;line-height:210px}
+body[data-body-style="clear"] .body-frame:after{content:"";position:absolute;right:30px;top:116px;width:24px;height:316px;border-radius:5px;
+ background:repeating-linear-gradient(90deg,#e0aa6e 0 3px,#b97f45 3px 6px);opacity:.9;box-shadow:0 2px 8px #0003}
+body[data-body-style="clear"] .chin-btn,body[data-body-style="clear"] .lr-btn,body[data-body-style="clear"] .sel-start-btn{
+ background:linear-gradient(160deg,#ffffffc9,#ffffff7a 55%,#ffffff4d);color:#2f3a33;border:2px solid #5f7266;
+ box-shadow:inset 0 2px 4px #ffffffee,inset 0 -5px 10px #355c4333,0 5px 0 #4a6a5588}
+body[data-body-style="clear"] .chin-menu-btn{background:linear-gradient(160deg,#fff3d6,#f0d9a0);color:#4a3a1a;border-color:#a68a4a}
+body[data-body-style="clear"] .ab-btn{background:radial-gradient(circle at 34% 28%,#ffffffdd,#ffffff88 55%,#ffffff55);color:#3c4a41;border:2.5px solid #5f7266;
+ box-shadow:inset 0 0 0 5px #ffffff55,inset 0 -7px 13px #355c4333,0 7px 0 #4a6a5588}
+body[data-body-style="clear"] .ab-btn.on{transform:translateY(4px);box-shadow:inset 0 0 0 5px #ffffff55,0 3px 0 #4a6a5588}
+body[data-orient="landscape"][data-body-style="clear"] .body-frame:before{left:352px;top:150px;width:190px;height:120px;line-height:132px}
+body[data-orient="landscape"][data-body-style="clear"] .body-frame:after{right:210px;top:24px;height:150px}
+/* 屏幕框实体+游戏名/状态行在框内下沿（不压画面槽 52-268） */
+.screen-frame{background:linear-gradient(160deg,#4a4d55,#2e3036 60%,#232529)}
+body[data-body-style="starnight"] .screen-frame{background:#0d0d0e;box-shadow:inset 0 0 0 1px #8a7850,inset 0 2px 4px #ffffff22,0 5px 12px #0008}
+body[data-body-style="clear"] .screen-frame{background:#14161a}
+body[data-body-style="landscape"] .screen-frame{background:#101012}
+#gameNameSmall{top:272px}
+#gameStatus{top:289px}
+
+/* 7.7 主页封面压缩：小机身+继续入口同排，继续按钮首屏可见；搜索/最近尽量进首屏 */
+#page-home .topbar{padding:8px 2px 6px}
+#page-home .brand{font-size:27px}
+.home-cover{display:flex;align-items:center;gap:14px;margin:8px 0 12px;padding:12px}
+.hc-console{position:relative;flex:0 0 172px;width:172px;max-width:172px;margin:0;padding:10px 10px 9px;border-radius:22px}
+.hc-lr{position:absolute;top:-7px;width:38px;height:16px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#d8dbe0,#a9aeb6);color:#555b64;font-size:9px;font-weight:800;font-style:normal;text-align:center;line-height:16px;box-shadow:0 2px 4px #0003}
+.hc-lr.l{left:14px}.hc-lr.r{right:14px}
+.home-cover[data-body-style="starnight"] .hc-lr{background:linear-gradient(180deg,#333338,#171718);color:#d8c9a3}
+.home-cover[data-body-style="landscape"] .hc-lr{background:linear-gradient(180deg,#4a4d52,#2c2e33);color:#e8ebf2}
+.home-cover[data-body-style="clear"] .hc-lr{background:#ffffffaa;color:#33503e;border:1px solid #7aa78a}
+.hc-logo{font-size:11px;margin-bottom:6px}
+.hc-led{display:inline-block;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb3ab,#e05252 65%,#8f2f2f);box-shadow:0 0 6px #e05252;vertical-align:1px}
+.hc-screen{padding:6px;border-radius:10px}
+.hc-scene{background:linear-gradient(180deg,#3a6fd8 0 18%,#5b9be8 18% 38%,#8fd0f7 38% 56%,#bfe8c9 56% 68%,#6fbf6a 68% 100%)}
+.hc-sun{display:none}
+.hc-cloud{position:absolute;width:8px;height:4px;background:#fff;box-shadow:8px 0 #fff,16px 0 #fff,4px -4px #fff,12px -4px #fff;opacity:.95}
+.hc-cloud.c1{left:12%;top:16%}
+.hc-cloud.c2{left:62%;top:10%;transform:scale(.75)}
+.hc-mtn{position:absolute;left:0;right:0;bottom:20%;height:42%}
+.hc-mtn.far{background:#5b7fb8;clip-path:polygon(0 100%,14% 38%,26% 72%,40% 18%,54% 66%,68% 30%,82% 70%,100% 42%,100% 100%)}
+.hc-mtn.near{background:#3f7d4a;clip-path:polygon(0 100%,18% 55%,34% 88%,52% 42%,70% 84%,86% 58%,100% 86%,100% 100%)}
+.hc-ground{position:absolute;left:0;right:0;bottom:0;height:22%;background:repeating-conic-gradient(#57a84f 0 25%,#478f40 0 50%) 0 0/16px 16px}
+.hc-hill{display:none}
+.hc-hero{left:44%;bottom:20%;width:5px;height:5px;border-radius:0;background:transparent;box-shadow:0 -15px #d94f5c,5px -15px #d94f5c,0 -10px #ffd9a0,5px -10px #ffd9a0,-5px -5px #ffd9a0,0 -5px #2b6fd9,5px -5px #2b6fd9,10px -5px #ffd9a0,0 0 #2b3a8f,5px 0 #2b3a8f}
+.hc-hud{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9px;letter-spacing:1px}
+.hc-scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#00000026 0 1px,transparent 1px 3px);pointer-events:none}
+.hc-glass{position:absolute;inset:0;background:linear-gradient(115deg,#ffffff38 0 18%,transparent 32%);pointer-events:none}
+.hc-chin{margin-top:7px;gap:3px}
+.hc-chin span{font-size:9px;padding:4px 0;border-radius:6px}
+.hc-controls{margin-top:9px;padding:0 4px}
+.hc-dpad{width:48px;height:48px}
+.hc-dpad:before{left:16px;width:16px;height:48px}
+.hc-dpad:after{top:16px;width:48px;height:16px}
+.hc-dpad i{left:19px;top:19px;width:10px;height:10px}
+.hc-ab{width:72px;height:56px}
+.hc-ab span{width:34px;height:34px;font-size:14px}
+.home-cover[data-body-style="starnight"] .hc-ab span{background:#171718;color:#d8c9a3;box-shadow:inset 0 0 0 2px #a69060,0 3px 0 #000}
+.home-cover[data-body-style="clear"] .hc-console{background:repeating-linear-gradient(0deg,#2f6a4526 0 1px,transparent 1px 12px),repeating-linear-gradient(90deg,#2f6a4526 0 1px,transparent 1px 12px),linear-gradient(180deg,#dff0e4,#b9dcc6)}
+.home-cover[data-body-style="clear"] .hc-ab span{background:#ffffffaa;color:#33503e;border:2px solid #5f7266;box-shadow:0 3px 0 #4a6a5588}
+.hc-sel{margin-top:7px;gap:10px;align-items:center}
+.hc-sel span{font-size:9px;padding:3px 10px}
+.hc-speaker{width:34px;height:18px;background:radial-gradient(circle,#6d6d66 1.4px,transparent 1.9px);background-size:8px 8px}
+.home-cover-main{flex:1;min-width:0;margin-top:0}
+.home-cover-kicker{text-align:left;margin-bottom:8px}
+#btnHomeContinue{font-size:17px;padding:14px 12px}
+#homeCoverSub{text-align:left;font-size:12px;line-height:1.5}
+#searchBox{margin:0 0 8px}
+#page-home .sec{margin:14px 2px 8px}
+
+/* 7.7 代码小机身预览（抽屉/引导）：四造型靠材质配色分辨，不加载全尺寸图 */
+.mini-console{position:relative;display:block;width:54px;height:48px;margin:0 auto;border-radius:9px 9px 14px 9px;background:linear-gradient(160deg,#e8e8e3,#c9c9c2);box-shadow:inset 0 1px 2px #fff,0 3px 8px #0003}
+.mc-landscape{width:82px;height:40px;margin-top:4px;border-radius:12px;background:linear-gradient(160deg,#404042,#232324)}
+.mc-starnight{background:linear-gradient(160deg,#1d1d1f,#0c0c0d);box-shadow:inset 0 0 0 1px #554a31,0 3px 8px #0006}
+.mc-clear{background:repeating-linear-gradient(0deg,#2f6a4533 0 1px,transparent 1px 7px),repeating-linear-gradient(90deg,#2f6a4533 0 1px,transparent 1px 7px),linear-gradient(160deg,#dff0e4,#9fc8ae);box-shadow:inset 0 0 0 2px #ffffffaa,0 3px 8px #0003}
+.mini-console i{position:absolute;display:block}
+.mc-lr{top:-4px;width:15px;height:7px;border-radius:4px 4px 2px 2px;background:#b9b9b2}
+.mc-lr.l{left:6px}.mc-lr.r{right:6px}
+.mc-starnight .mc-lr{background:#2a2a2c}.mc-landscape .mc-lr{background:#4a4d52}.mc-clear .mc-lr{background:#ffffffaa;border:1px solid #7aa78a}
+.mc-screen{left:14%;top:13%;width:72%;height:36%;border-radius:3px;background:linear-gradient(180deg,#5b9be8 0 55%,#57a84f 55%);box-shadow:inset 0 0 0 2px #232529}
+.mc-landscape .mc-screen{left:27%;top:16%;width:46%;height:58%}
+.mc-chin{left:14%;top:54%;width:72%;height:8%;border-radius:2px;background:#ffffff88}
+.mc-landscape .mc-chin{display:none}
+.mc-dpad{left:13%;top:68%;width:22%;height:24%;background:linear-gradient(#2b2e34,#2b2e34) center/38% 100% no-repeat,linear-gradient(#2b2e34,#2b2e34) center/100% 38% no-repeat}
+.mc-landscape .mc-dpad{left:6%;top:34%;width:16%;height:36%}
+.mc-ab{width:17%;aspect-ratio:1;border-radius:50%;background:#59636f;box-shadow:0 2px 0 #333a43}
+.mc-ab.a{right:10%;top:64%}.mc-ab.b{right:26%;top:76%}
+.mc-landscape .mc-ab{width:11%}.mc-landscape .mc-ab.a{right:5%;top:26%}.mc-landscape .mc-ab.b{right:16%;top:52%}
+.mc-starnight .mc-ab{background:#171718;box-shadow:inset 0 0 0 1.5px #a69060}
+.mc-landscape .mc-ab{background:#38383a;box-shadow:0 2px 0 #141415}
+.mc-clear .mc-ab{background:#ffffffaa;border:1.5px solid #5f7266;box-shadow:none}
+.mc-sel{left:38%;bottom:4%;width:24%;height:6%;border-radius:99px;background:#a8a59a}
+.mc-landscape .mc-sel{left:42%;bottom:6%;width:16%}
+.mc-starnight .mc-sel{background:#333338}.mc-clear .mc-sel{background:#ffffffaa}
+.mc-led{right:8%;top:5%;width:4px;height:4px;border-radius:50%;background:#e05252;box-shadow:0 0 4px #e05252}
+.ob-theme-card .mini-console{width:92px;height:82px}
+.ob-theme-card .mc-landscape{width:128px;height:66px}
+
+/* 7.7 抽屉一屏 8 卡：紧凑卡高+底栏不重叠（body flex 滚动区与 foot 分离） */
+.drawer-head{padding:12px 16px 4px}
+.drawer-head b{font-size:20px}
+.drawer-body{flex:1;min-height:0;padding:0 14px 12px}
+.plugin-drawer .theme-group-title{margin:10px 2px 6px;font-size:13px}
+#drawerUiThemeList,#drawerBodyStyleList{gap:7px}
+#drawerUiThemeList .ui-theme-card,#drawerBodyStyleList .ui-theme-card{gap:4px;padding:8px;min-height:0}
+#drawerUiThemeList .ui-theme-preview{width:100%;height:48px}
+#drawerUiThemeList .ui-theme-main b,#drawerBodyStyleList .ui-theme-main b{font-size:13px}
+#drawerUiThemeList .ui-theme-main small,#drawerBodyStyleList .ui-theme-main small{font-size:10.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#drawerUiThemeList .ui-theme-check,#drawerBodyStyleList .ui-theme-check{top:5px;right:5px;width:22px;height:22px;font-size:13px}
+.drawer-foot{flex:none;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+
+/* 7.7 云手机复验修正：568css 高视口抽屉真一屏 8 卡（卡高~78）+ 封面再压缩 */
+.drawer-head{padding:10px 16px 2px}
+.drawer-head b{font-size:19px}
+.drawer-head p{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plugin-drawer .theme-group-title{margin:8px 2px 5px}
+#drawerUiThemeList .ui-theme-card,#drawerBodyStyleList .ui-theme-card{padding:6px 8px;gap:3px}
+#drawerUiThemeList .ui-theme-preview{height:34px}
+#drawerBodyStyleList .mini-console{width:40px;height:34px}
+#drawerBodyStyleList .mc-landscape{width:62px;height:28px;margin-top:3px}
+#drawerUiThemeList .ui-theme-main b,#drawerBodyStyleList .ui-theme-main b{font-size:12.5px;line-height:1.25}
+#drawerUiThemeList .ui-theme-main small,#drawerBodyStyleList .ui-theme-main small{font-size:10px;line-height:1.3}
+.drawer-foot{padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+.drawer-foot .big-btn,.drawer-foot .ghost-btn{padding:11px 14px;min-height:44px}
+.hc-console{flex-basis:158px;width:158px;max-width:158px}
+.hc-chin span{font-size:8.5px;white-space:nowrap}
+.hc-controls{margin-top:7px}
+.hc-dpad{width:42px;height:42px}
+.hc-dpad:before{left:14px;width:14px;height:42px}
+.hc-dpad:after{top:14px;width:42px;height:14px}
+.hc-dpad i{left:16px;top:16px;width:9px;height:9px}
+.hc-ab{width:64px;height:50px}
+.hc-ab span{width:30px;height:30px;font-size:13px}
+.hc-cloud.c1{left:52%;top:22%}
+.hc-cloud.c2{left:78%;top:12%}
+#btnHomeContinue{font-size:16px}

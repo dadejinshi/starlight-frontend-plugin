@@ -38,16 +38,17 @@
       <div class="brand"><span class="moon sm"></span><span class="tstar2">✦</span><b>星夜掌机</b></div>
     </header>
     <section id="homeCover" class="home-cover" aria-label="正视图掌机">
-      <!-- 7.5 正视图真界面：纯代码绘制，不贴效果图 -->
+      <!-- 7.7 精致正视图：与游戏页同源代码小机身（随造型换材质），像素风分层场景 -->
       <div class="hc-console" aria-hidden="true">
-        <div class="hc-logo">☾ 星夜掌机</div>
-        <div class="hc-screen"><div class="hc-scene"><i class="hc-sun"></i><i class="hc-hill h1"></i><i class="hc-hill h2"></i><i class="hc-hero"></i><span class="hc-hud">♥♥♥　★ 0120</span></div></div>
+        <i class="hc-lr l">L</i><i class="hc-lr r">R</i>
+        <div class="hc-logo">☾ 星夜掌机 <i class="hc-led"></i></div>
+        <div class="hc-screen"><div class="hc-scene"><i class="hc-cloud c1"></i><i class="hc-cloud c2"></i><i class="hc-mtn far"></i><i class="hc-mtn near"></i><i class="hc-ground"></i><i class="hc-hero"></i><span class="hc-hud">HP ♥♥♥ ★0120</span><i class="hc-scan"></i><i class="hc-glass"></i></div></div>
         <div class="hc-chin"><span>快进</span><span>存档</span><span class="on">菜单</span><span>读档</span><span>横竖屏</span></div>
         <div class="hc-controls">
           <div class="hc-dpad"><i></i></div>
           <div class="hc-ab"><span class="hc-b">B</span><span class="hc-a">A</span></div>
         </div>
-        <div class="hc-sel"><span>Select</span><span>Start</span></div>
+        <div class="hc-sel"><span>Select</span><span>Start</span><i class="hc-speaker"></i></div>
       </div>
       <div class="home-cover-main">
         <p class="home-cover-kicker">想玩就开一局</p>
@@ -130,11 +131,10 @@
 <aside id="pluginDrawer" class="plugin-drawer hidden" aria-label="插件菜单">
   <header class="drawer-head"><div><b>插件菜单</b><p>点选先实时预览，确认才保存，取消恢复原样</p></div><button id="btnDrawerClose" class="icon-btn" type="button">✕</button></header>
   <div class="drawer-body">
-    <h3 class="theme-group-title">界面风格（4种，一屏看全）</h3><p class="drawer-scroll-hint">下方还有机身造型，抽屉可上下滚动 ↓</p>
+    <h3 class="theme-group-title">界面风格</h3>
     <div id="drawerUiThemeList"></div>
     <h3 class="theme-group-title">机身造型</h3>
     <div id="drawerBodyStyleList"></div>
-    <p class="note">点选先实时预览，确认才保存，取消恢复原样。呼出：下巴「菜单」为主，左边缘滑动、长按机身标志/画面框为辅。游戏内呼出自动暂停并抬起按键，关闭恢复运行，不重启不重载。</p>
   </div>
   <footer class="drawer-foot"><button id="btnDrawerCancel" class="ghost-btn" type="button">取消</button><button id="btnDrawerConfirm" class="big-btn inline" type="button">确认应用</button></footer>
 </aside>

@@ -4,9 +4,9 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=38,CURRENT_NAME='7.6';
+var CURRENT_CODE=39,CURRENT_NAME='7.7';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
-var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait','modern-body.jpg'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait','starnight-body.jpg'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape','landscape-body.jpg'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait','clear-body.jpg']]; /* 会议定版序：现代极简<星夜黑<横屏<透明壳；风格只管颜色字体圆角材质，造型只管边框按键外观纹理，共用布局几何热区 */
+var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
 var KEYSIZES=[['small','小'],['medium','中'],['large','大']];
 var UPDATES=[['auto','自动更新'],['wifi','仅 Wi-Fi'],['manual','手动检查']];
@@ -50,7 +50,7 @@ function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏�
  document.body.dataset.uiTheme=settings.uiTheme;
  if(BODY_STYLES.every(function(t){return t[0]!==settings.bodyStyle}))settings.bodyStyle='modern';
  document.body.dataset.bodyStyle=settings.bodyStyle;
- renderUiThemes();renderBodyStyles();if(typeof renderHomeCover==='function')renderHomeCover();
+ syncDrawerSelection();if(typeof renderHomeCover==='function')renderHomeCover(); /* 7.7 抽屉卡片懒渲染：applySettings 只切选中态，不重建 */
  var ks=+effectiveSetting('keyScale')||100;
  document.body.dataset.keysize=ks<=92?'small':ks>=108?'large':'medium';
  $('repoInput').value=settings.repoUrl;
@@ -63,26 +63,42 @@ function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏�
  if(typeof applyOrientation==='function')applyOrientation();
 }
 /*APPLY-END*/
-function themeCard(t,on,previewCls,onclick,imgSrc){
+function miniConsoleHTML(styleId){ /* 代码小机身：抽屉/引导预览与游戏页/封面同源材质，不加载全尺寸贴图 */
+ return '<span class="mini-console mc-'+styleId+'" aria-hidden="true"><i class="mc-lr l"></i><i class="mc-lr r"></i>'+
+  '<i class="mc-screen"></i><i class="mc-chin"></i><i class="mc-dpad"></i><i class="mc-ab b"></i><i class="mc-ab a"></i>'+
+  '<i class="mc-sel"></i><i class="mc-led"></i></span>';
+}
+function themeCard(t,on,previewCls,onclick,isBody){
  var b=document.createElement('button');b.type='button';
- b.className='ui-theme-card'+(on?' on':'');
- var preview=imgSrc?'<img class="ui-theme-body-img" src="'+imgSrc+'" alt="">':'<span class="ui-theme-preview '+previewCls+'"><i class="pv-top"></i><i class="pv-title"></i><i class="pv-card"></i><i class="pv-btn"></i></span>';
- b.innerHTML=preview+'<span class="ui-theme-main"><b>'+t[1]+'</b><small>'+t[2]+'</small></span><span class="ui-theme-check">'+(on?'✓':'')+'</span>';
+ b.className='ui-theme-card'+(on?' on':'');b.dataset.themeId=t[0];
+ var preview=isBody?miniConsoleHTML(t[0]):'<span class="ui-theme-preview '+previewCls+'"><i class="pv-top"></i><i class="pv-title"></i><i class="pv-card"></i><i class="pv-btn"></i></span>';
+ b.innerHTML=preview+'<span class="ui-theme-main"><b>'+t[1]+'</b><small>'+t[2]+'</small></span>'+(on?'<span class="ui-theme-check">\u2713</span>':'');
  b.onclick=onclick;return b;
 }
-function renderUiThemes(){
- ['drawerUiThemeList'].forEach(function(id){
-  var box=$(id);if(!box)return;box.innerHTML='';
-  UI_THEMES.forEach(function(t){
-   box.appendChild(themeCard(t,settings.uiTheme===t[0],'pv-'+t[0],function(){previewUiTheme(t)}));
-  });
+var drawerBuilt=false;
+function renderUiThemes(){ /* 懒渲染：抽屉首次打开才建，之后只切 on 类 */
+ if(drawerBuilt)return;
+ var box=$('drawerUiThemeList');if(!box)return;
+ UI_THEMES.forEach(function(t){
+  box.appendChild(themeCard(t,settings.uiTheme===t[0],'pv-'+t[0],function(){previewUiTheme(t)},false));
  });
 }
 function renderBodyStyles(){
- ['drawerBodyStyleList'].forEach(function(id){
-  var box=$(id);if(!box)return;box.innerHTML='';
-  BODY_STYLES.forEach(function(t){
-   box.appendChild(themeCard(t,settings.bodyStyle===t[0],'pv-body-'+t[0],function(){previewBodyStyle(t)},t[4]));
+ if(drawerBuilt)return;
+ var box=$('drawerBodyStyleList');if(!box)return;
+ BODY_STYLES.forEach(function(t){
+  box.appendChild(themeCard(t,settings.bodyStyle===t[0],'pv-body-'+t[0],function(){previewBodyStyle(t)},true));
+ });
+}
+function syncDrawerSelection(){ /* 只切选中态与对勾徽标，不重建卡片、不重载预览 */
+ [['drawerUiThemeList',settings.uiTheme],['drawerBodyStyleList',settings.bodyStyle]].forEach(function(pair){
+  var box=$(pair[0]);if(!box)return;
+  box.querySelectorAll('.ui-theme-card').forEach(function(card){
+   var on=card.dataset.themeId===pair[1];
+   card.classList.toggle('on',on);
+   var chk=card.querySelector('.ui-theme-check');
+   if(on&&!chk){chk=document.createElement('span');chk.className='ui-theme-check';chk.textContent='\u2713';card.appendChild(chk)}
+   else if(!on&&chk)chk.remove();
   });
  });
 }
@@ -107,7 +123,7 @@ function openDrawer(resumeAfter){
  if(drawerOpen())return;
  drawerResume=(resumeAfter!==undefined)?!!resumeAfter:(currentPage==='game'&&gameRunning&&!emuPaused);
  clearPressed();if(currentPage==='game')pauseEmu();
- ensureThemeSnapshot();renderUiThemes();renderBodyStyles();
+ ensureThemeSnapshot();renderUiThemes();renderBodyStyles();drawerBuilt=true;syncDrawerSelection(); /* 首次打开才建卡，关抽屉不重建 */
  $('drawerBackdrop').classList.remove('hidden');$('pluginDrawer').classList.remove('hidden');
 }
 function closeDrawer(confirm){
@@ -336,7 +352,7 @@ function renderLibrary(){ /* 视图走 xy-library 纯逻辑，不改存储顺序
    var oe=loadEntries().filter(function(x){return x.id===open.dataset.entryOpen})[0];
    if(oe)tryRomCache(oe.fileName,oe.sizeBytes||0).then(function(hit){
     if(hit){handlePicked(oe.fileName,hit);toast('已用本地缓存「'+oe.fileName+'」，点进入游戏');}
-    else{toast('本地没缓存，请重新选「'+oe.fileName+'」文件');pickFile();}
+    else{clearSelectedForReselect('本地没缓存，请重新选「'+oe.fileName+'」文件');pickFile();}
    });else pickFile();
   }
   else if(del){if(!confirm('删除条目记录？不删原文件，逐游戏设置保留。'))return;saveEntries(loadEntries().filter(function(x){return x.id!==del.dataset.entryDel}));renderLibrary()}
@@ -477,6 +493,11 @@ function renderHomeCover(){
  if(last){btn.textContent='▶ 继续玩 '+last.displayName;sub.textContent=body[1]+' · 上次游玩 '+(last.lastPlayedAt?fmtSlotTime(last.lastPlayedAt):'还没玩过');btn.dataset.entryId=last.id}
  else{btn.textContent='▶ 选个游戏开玩';sub.textContent=body[1]+' · 手动选文件，不扫描手机';delete btn.dataset.entryId}
 }
+function clearSelectedForReselect(msg){ /* 7.7 继续/条目入口缓存未命中：清掉旧选择、禁用进入，绝不进错旧游戏 */
+ pickedGen++;selectedFile=null;selectedFileName=null;
+ $('fileNameDisplay').textContent='还没选文件';$('btnEnterGame').disabled=true;
+ if(msg)toast(msg);
+}
 function bindHomeCover(){
  var btn=$('btnHomeContinue');if(!btn||btn._bound)return;btn._bound=true;
  btn.onclick=function(){
@@ -487,7 +508,7 @@ function bindHomeCover(){
   tryRomCache(e.fileName,e.sizeBytes||0).then(function(hit){
    switchPage('pick');
    if(hit){handlePicked(e.fileName,hit);toast('已用本地缓存「'+e.fileName+'」，点进入游戏')}
-   else toast('本地没缓存，请重新选「'+e.fileName+'」文件');
+   else clearSelectedForReselect('本地没缓存，请重新选「'+e.fileName+'」文件');
   });
  };
 }
@@ -730,7 +751,7 @@ function importLocalPlugin(file){
 /* 首次引导六步：风格/造型两维（与插件内菜单主题同一套），之后方向/按键/更新/选文件 */
 var OB=[
  {title:'选界面风格',desc:'只管页面颜色、圆角和排布，引导里点选即保存。之后在游戏页下巴「菜单→主题」里换，先预览、确认才保存。',kind:'ui'},
- {title:'选机身造型',desc:'只管机身长相，图片就是真机身贴图，引导里点选即保存。之后在游戏页下巴「菜单→主题」里换，先预览、确认才保存。',kind:'body'},
+ {title:'选机身造型',desc:'只管机身长相，引导里点选即保存。之后在游戏页下巴「菜单→主题」里换，先预览、确认才保存。',kind:'body'},
  {title:'默认方向',desc:'选横屏造型会自动横屏；自动依赖系统/空壳旋转。',key:'orientation',opts:ORIENTS},
  {title:'按键大小',desc:'手大选大，游戏页按键整体放大。',key:'keySize',opts:KEYSIZES},
  {title:'更新方式',desc:'插件更新不用重装应用，自动更新最省事。',key:'updateMode',opts:UPDATES},
@@ -742,7 +763,7 @@ function renderObTheme(s){
  (s.kind==='ui'?UI_THEMES:BODY_STYLES).forEach(function(t){
   var on=s.kind==='ui'?settings.uiTheme===t[0]:settings.bodyStyle===t[0];
   var b=document.createElement('button');b.type='button';b.className='ob-theme-card'+(on?' on':'');
-  b.innerHTML=(s.kind==='body'?'<img class="ob-body-img" src="'+t[4]+'" alt="">':'<span class="ui-theme-preview pv-'+t[0]+'"><i class="pv-top"></i><i class="pv-title"></i><i class="pv-card"></i><i class="pv-btn"></i></span>')+'<b>'+t[1]+'</b><small>'+t[2]+'</small>'+(on?'<span class="ob-check">✓ 已选</span>':'');
+  b.innerHTML=(s.kind==='body'?miniConsoleHTML(t[0]):'<span class="ui-theme-preview pv-'+t[0]+'"><i class="pv-top"></i><i class="pv-title"></i><i class="pv-card"></i><i class="pv-btn"></i></span>')+'<b>'+t[1]+'</b><small>'+t[2]+'</small>'+(on?'<span class="ob-check">✓ 已选</span>':'');
   b.onclick=function(){
    if(s.kind==='ui'){settings.uiTheme=t[0];setSetting('uiTheme',t[0])}
    else{settings.bodyStyle=t[0];settings.orientation=t[3];setSetting('bodyStyle',t[0]);setSetting('orientation',t[3])}
@@ -771,16 +792,18 @@ function finishOb(){setSetting('shell.onboardingDone','1');switchPage('home');to
 var pickedGen=0; /* 令牌取字节是异步的：新选/取消后旧一代结果作废，不覆盖当前选择 */
 function pickFile(){if(hasShell&&Shell.pickFile)Shell.pickFile();else $('fileInput').click()}
 function applyPickedFile(name,file){ /* 已拿到 File（或只回名字）后的共同落点：条目/预读/进入按钮一并更新 */
- selectedFileName=name;selectedFile=file||null;lastStartError='';$('fileNameDisplay').textContent=name;$('btnEnterGame').disabled=false;$('obFileName').textContent=name;
+ selectedFileName=name;selectedFile=file||null;lastStartError='';$('fileNameDisplay').textContent=name;$('btnEnterGame').disabled=!file;/* 7.7 只回名字时先禁用，缓存命中补到字节才放行 */$('obFileName').textContent=name;
  /* 非关键渲染出错不能丢掉已选文件、不能让进入按钮失效（6.0） */
  try{upsertEntry(name,file?file.size:0)}catch(e){}
  try{applySettings()}catch(e){}
  try{renderGameProfile()}catch(e){}
  try{schedulePreload()}catch(e){}
  try{prefetchRom(name,file)}catch(e){} /* 6.1：选完立刻并行预读，进游戏只剩写FS+loadGame */
- if(!file)tryRomCache(name,0).then(function(hit){ /* 空壳只回名字：本地缓存命中就补字节 */
-  if(hit&&selectedFileName===name&&!selectedFile){selectedFile=hit;$('btnEnterGame').disabled=false;
+ if(!file)tryRomCache(name,0).then(function(hit){ /* 空壳只回名字：本地缓存命中就补字节，未命中清选禁用不进错旧游戏 */
+  if(selectedFileName!==name||selectedFile)return;
+  if(hit){selectedFile=hit;$('btnEnterGame').disabled=false;
    toast('已用本地缓存「'+name+'」（'+XYFastLoad.fmtBytes(hit.size)+'），点进入游戏');prefetchRom(name,hit);}
+  else clearSelectedForReselect('本地没缓存，请重新选「'+name+'」文件');
  });
 }
 function handlePicked(name,file){
@@ -954,7 +977,7 @@ function prefetchRom(name,file){
   ? readGamePayload(file).then(function(pl){return{name:pl.name,total:pl.bytes.length,
      chunks:XYFastLoad.chunkPlan(pl.bytes.length).map(function(q){return pl.bytes.subarray(q[0],q[1])}),
      blob:new Blob([pl.bytes])};})
-  : XYFastLoad.readChunksParallel(file).then(function(chunks){return{name:name,total:file.size,chunks:chunks,blob:null};})
+  : XYFastLoad.readChunksParallel(file).then(function(chunks){return{name:name,total:file.size,chunks:chunks,blob:file};}) /* 7.7 落缓存用原 File，不从 chunks 拼新 Blob */
  ).catch(function(e){if(romPrefetch&&romPrefetch.key===key)romPrefetch=null;throw e});
  promise.catch(function(){}); /* 预读失败不吵，进游戏时再走原路报错 */
  romPrefetch={key:key,promise:promise,t0:nowMs()};
@@ -1150,7 +1173,7 @@ function startGame(){
   ? romPrefetch.promise
   : (/\.zip$/i.test(file.name||'')?readGamePayload(file).then(function(pl){return{name:pl.name,total:pl.bytes.length,
       chunks:[pl.bytes],blob:new Blob([pl.bytes])};})
-     : XYFastLoad.readChunksParallel(file).then(function(chunks){return{name:file.name,total:file.size,chunks:chunks,blob:null};}));
+     : XYFastLoad.readChunksParallel(file).then(function(chunks){return{name:file.name,total:file.size,chunks:chunks,blob:file};}));
  var boot=withTimeout(ensureEmuBoot(),15000,'内核启动超时').catch(function(e){
   if(/超时/.test(String(e&&e.message||e)))resetEmuBoot(); /* 挂起预加载作废，下次重试新建 */
   throw e;
@@ -1167,6 +1190,8 @@ function startGame(){
   if(bytesLen>64*1024*1024)throw new Error('游戏文件超过64MB，当前内核载不动，请换32MB版');
   var tWrite=nowMs();
   writeRomChunked(mod,'/rom/'+safe,payload.chunks,gen);
+  payload.chunks=null; /* 7.7 写完 MEMFS 立刻释放 JS 分片副本，不等首帧后 idle */
+  if(romPrefetch&&typeof XYFastLoad!=='undefined'&&romPrefetch.key===XYFastLoad.cacheKey(file.name||payload.name,file.size))romPrefetch=null;
   timing.writeMs=Math.round(nowMs()-tWrite);
   var t0=nowMs();
   if(!mod.loadGame('/rom/'+safe))
@@ -1189,12 +1214,10 @@ function startGame(){
    var v=validateCanvas();
    if(!v.ok)setStatus('运行中 · 画面尺寸异常('+v.internal+')已强制铺满');
    setTimeout(validateCanvas,600);
-   if(typeof XYFastLoad!=='undefined'&&payload.blob!==undefined){
-    var blob=payload.blob||new Blob(payload.chunks);
+   if(typeof XYFastLoad!=='undefined'&&payload.blob){
+    var blob=payload.blob;payload.blob=null; /* 原 File/解出字节 Blob 直接落缓存，不拼新 Blob */
     XYFastLoad.romCachePut(file.name||payload.name,bytesLen,blob).then(refreshRomCacheInfo).catch(function(){});
    }
-   payload.chunks=null; /* 释放 JS 副本；同时作废预读缓存，重进/重试重新并行读，不拿空 chunks 写 */
-   if(romPrefetch&&typeof XYFastLoad!=='undefined'&&romPrefetch.key===XYFastLoad.cacheKey(file.name||payload.name,file.size))romPrefetch=null;
   };
   if(window.requestIdleCallback)requestIdleCallback(defer,{timeout:2000});else setTimeout(defer,300);
  })
@@ -1870,8 +1893,9 @@ function init(){
   clearPressed();$('gameNameDisplay').textContent=selectedFileName;$('gameNameSmall').textContent=selectedFileName;
   switchPage('game');try{fitCanvas()}catch(e){}
   try{startGame()}catch(e){failStart('启动失败：'+(e&&e.message?e.message:e)+'。点「重试启动」再试一次。','retry')}
-  /* 6.1 首帧优先：条目/设置渲染推到启动之后，不挡载入 */
-  setTimeout(function(){try{touchLastPlayed()}catch(e){}try{applySettings()}catch(e){}},0);
+  /* 7.7 首帧优先：applySettings 推到 idle（选文件时已应用过，这里只是兜底同步），不与载入抢主线程 */
+  var afterEnter=function(){try{touchLastPlayed()}catch(e){}try{applySettings()}catch(e){}};
+  if(window.requestIdleCallback)requestIdleCallback(afterEnter,{timeout:2000});else setTimeout(afterEnter,800);
  };
  bindTap($('btnRetryGame'),function(){if(this.dataset.mode==='pick')switchPage('pick');else startGame()}); /* #canvas 内，click 会被 SDL 吞，走 bindTap */
  $('btnSaveRepo').onclick=function(){
