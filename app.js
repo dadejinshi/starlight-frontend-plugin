@@ -3,7 +3,7 @@ function xyMain(){
 var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=66,CURRENT_NAME='7.34';
+var CURRENT_CODE=67,CURRENT_NAME='7.35';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -109,8 +109,9 @@ function ensureThemeSnapshot(){if(!themeSnapshot)themeSnapshot={uiTheme:settings
 function previewUiTheme(t){ensureThemeSnapshot();settings.uiTheme=t[0];applySettings();syncDrawerSelection();syncDrawerSummary();toast('预览：'+t[1]+'，确认应用才保存')}
 function previewBodyStyle(t){ensureThemeSnapshot();settings.bodyStyle=t[0];settings.orientation=t[3];applySettings();syncDrawerSelection();syncDrawerSummary();toast('预览造型：'+t[1]+'，确认应用才保存')}
 function confirmTheme(){
+ var orientChanged=!!(themeSnapshot&&settings.orientation!==themeSnapshot.orientation); /* 7.35 只改界面风格确认时不覆盖逐游戏方向差异, 真预览换方向才同步本游戏 */
  setSetting('uiTheme',settings.uiTheme);setSetting('bodyStyle',settings.bodyStyle);setSetting('orientation',settings.orientation);
- if(typeof gameOverrideValue==='function'&&gameOverrideValue('orientation')!=='')setGameOverride('orientation',settings.orientation);
+ if(orientChanged&&typeof gameOverrideValue==='function'&&gameOverrideValue('orientation')!=='')setGameOverride('orientation',settings.orientation);
  themeSnapshot=null;applySettings();toast('主题已应用');
 }
 function cancelTheme(){
@@ -344,9 +345,10 @@ function upsertEntry(name,size){ /* 选文件不算游玩：lastPlayedAt 只在�
  else if(size)e.sizeBytes=size; /* 6.3：令牌取到字节后条目大小同步更新，不停在 0 */
  saveEntries(l);libQuery='';libPrefs.favOnly=false;saveLibPrefs();libHighlightId=e.id;syncLibToolbar();renderLibrary();return e;
 }
-function touchLastPlayed(){
- if(!selectedFileName)return;
- var l=loadEntries(),e=l.filter(function(x){return x.fileName===selectedFileName})[0];
+function touchLastPlayed(name){ /* 7.35 进入时捕获游戏名: idle 回调前改选别游戏不把最近游玩记到新游戏头上 */
+ name=name||selectedFileName;
+ if(!name)return;
+ var l=loadEntries(),e=l.filter(function(x){return x.fileName===name})[0];
  if(e){e.lastPlayedAt=Date.now();saveEntries(l);renderLibrary()}
 }
 function entryUnsupportedMsg(name){ /* 7.32 旧库条目(.7z/其它格式)点开前先明拒, 不清已选游戏、不弹选文件假装能开 */
@@ -1205,6 +1207,7 @@ function armFrameWatch(mod,gen,bytesLen){
  frameWatchTimer=setTimeout(function(){
   if(gen!==startGen||!gameRunning)return;
   frameWatchTimer=null;
+  if(emuPaused||document.hidden||currentPage!=='game'||!$('gameMenu').classList.contains('hidden')){diagStr();return} /* 7.35 启动后被菜单/离页/后台暂停且尚无帧: 不误判卡住failStart, 恢复后帧轮询继续判活 */
   if(frameCount>0){
    /* 有帧：再等1秒复核增长；增长/暂停/菜单/后台都判活。探针黑只记诊断，
       不failStart、不弹遮罩、不停gameRunning、不禁用存档。未增长也不误停(仅0帧才fail) */
@@ -1299,15 +1302,17 @@ function startGame(){
   applySavePreset(mod,payload.name);
   armFrameWatch(mod,gen,bytesLen); /* 必须在 loadGame 后注册（魂金实证） */
   try{mod.resumeGame()}catch(e){} /* 6.9 loadGame后强制resume一次，防核心停在暂停态黑屏 */
+  var startBlocked=currentPage!=='game'||!$('gameMenu').classList.contains('hidden')||!$('tuneBackdrop').classList.contains('hidden')||drawerOpen()||document.hidden;
+  if(startBlocked){pauseEmu();if(document.hidden&&currentPage==='game')visibilityPaused=true} /* 7.35 启动完成时已离页/菜单层开着/切后台: 立刻暂停, 不在菜单后或选游戏页后台跑; 关菜单/系统返回回游戏/回前台的既有恢复链接管 */
   timing.totalMs=Math.round(nowMs()-tStart);window.__xyLoadTiming=timing;
-  setStatus('运行中 · 按任意键'+(savePresetNote?' · '+savePresetNote:''));
+  setStatus(startBlocked?'已暂停 · 回游戏页或关菜单继续':('运行中 · 按任意键'+(savePresetNote?' · '+savePresetNote:'')));
   showTransient('载入用时 '+(timing.totalMs/1000).toFixed(2)+' 秒'+(timing.cached?'（内核预加载命中）':''),1800);
   /* 首帧后才做的事：音频恢复/音量、画面校验、ROM 落本地缓存——全不挡首帧 */
   var defer=function(){
    try{if(mod.SDL2&&mod.SDL2.audioContext&&mod.SDL2.audioContext.resume)mod.SDL2.audioContext.resume()}catch(e){}
    try{applyScreenAudio()}catch(e){}
    var v=validateCanvas();
-   if(!v.ok)setStatus('运行中 · 画面尺寸异常('+v.internal+')已强制铺满');
+   if(!v.ok&&!emuPaused&&currentPage==='game')setStatus('运行中 · 画面尺寸异常('+v.internal+')已强制铺满'); /* 7.35 已暂停/离页时不把状态改回运行中 */
    setTimeout(validateCanvas,600);
    if(typeof XYFastLoad!=='undefined'&&payload.blob){
     var blob=payload.blob;payload.blob=null; /* 原 File/解出字节 Blob 直接落缓存，不拼新 Blob */
@@ -1507,16 +1512,17 @@ function doSave(slot){
  if(!emu||!gameRunning){showTransient('还没开始游戏，不能存档，先选游戏文件',2400);return Promise.resolve(false)}
  if(saveLoadBusy){showTransient('存读档进行中，等一下');return Promise.resolve(false)}
  saveLoadBusy=true;showTransient('正在存档槽 '+slot+' …');
+ var metaBase=saveMetaBase(),metaGame=selectedFileName; /* 7.35 落盘异步期间改选游戏, 元数据仍记回存档的游戏不串到新游戏 */
  if(emuPaused)resumeEmu();
  var r;
  try{r=emu.saveStateSlot(slot)}catch(e){saveLoadBusy=false;showTransient('存档失败：'+(e&&e.message?e.message:e),2600);return Promise.resolve(false)}
  if(!r){saveLoadBusy=false;showTransient('存档失败：内核没写成槽 '+slot,2600);return Promise.resolve(false)}
  return syncFs().then(function(){
-  setSetting(saveMetaBase()+'.slot'+slot,String(Date.now()));
-  setSetting(saveMetaBase()+'.last',String(slot));
-  saveLoadBusy=false;showTransient('已存档槽 '+slot+' 并落盘',2200);return true;
+  setSetting(metaBase+'.slot'+slot,String(Date.now()));
+  setSetting(metaBase+'.last',String(slot));
+  saveLoadBusy=false;if(selectedFileName===metaGame)showTransient('已存档槽 '+slot+' 并落盘',2200);return true;
  }).catch(function(){
-  saveLoadBusy=false;showTransient('已存槽 '+slot+' 但没落盘，关掉可能丢，请再存一次',3000);return false;
+  saveLoadBusy=false;if(selectedFileName===metaGame)showTransient('已存槽 '+slot+' 但没落盘，关掉可能丢，请再存一次',3000);return false;
  });
 }
 function doLoad(slot){
@@ -1533,13 +1539,14 @@ function doLoad(slot){
   if(!emu.loadStateSlot(slot)){saveLoadBusy=false;showTransient('槽 '+slot+' 还没有存档，当前进度没动',2600);return Promise.resolve(false)}
  }catch(e){saveLoadBusy=false;showTransient('读档失败：'+(e&&e.message?e.message:e),2600);return Promise.resolve(false)}
  var undoAt=Date.now(),undoGame=selectedFileName;
+ var metaBase=saveMetaBase(); /* 7.35 同存档: 落盘期间改选不串元数据 */
  return syncFs().then(function(){
-  setSetting(saveMetaBase()+'.last',String(slot));setSetting(saveMetaBase()+'.undo',String(undoAt));
+  setSetting(metaBase+'.last',String(slot));setSetting(metaBase+'.undo',String(undoAt));
   undoSessionTime=0;undoSessionGame=null;undoSessionConsumed=false;
-  saveLoadBusy=false;showTransient('已读档槽 '+slot+'，读错了菜单里可撤销',2400);return true;
+  saveLoadBusy=false;if(selectedFileName===undoGame)showTransient('已读档槽 '+slot+'，读错了菜单里可撤销',2400);return true;
  }).catch(function(){
   undoSessionTime=undoAt;undoSessionGame=undoGame;undoSessionConsumed=false; /* 本会话可撤销, 持久元数据不动 */
-  saveLoadBusy=false;showTransient('已读档槽 '+slot+'（撤销备份没落盘，关掉就没了）',3000);return true;
+  saveLoadBusy=false;if(selectedFileName===undoGame)showTransient('已读档槽 '+slot+'（撤销备份没落盘，关掉就没了）',3000);return true;
  });
 }
 function doUndoLoad(){
@@ -1551,12 +1558,13 @@ function doUndoLoad(){
   if(!emu.loadStateSlot(UNDO_SLOT)){saveLoadBusy=false;showTransient('撤销失败：备份槽读不出来',2600);return Promise.resolve(false)}
  }catch(e){saveLoadBusy=false;showTransient('撤销失败：'+(e&&e.message?e.message:e),2600);return Promise.resolve(false)}
  var undoGame2=selectedFileName;
+ var metaBase=saveMetaBase(); /* 7.35 同存档: 落盘期间改选不清错游戏的撤销元数据 */
  return syncFs().then(function(){
-  setSetting(saveMetaBase()+'.undo','');undoSessionTime=0;undoSessionGame=null;undoSessionConsumed=false;
-  saveLoadBusy=false;showTransient('已撤销读档，回到读档前',2200);return true})
+  setSetting(metaBase+'.undo','');undoSessionTime=0;undoSessionGame=null;undoSessionConsumed=false;
+  saveLoadBusy=false;if(selectedFileName===undoGame2)showTransient('已撤销读档，回到读档前',2200);return true})
   .catch(function(){
    undoSessionTime=0;undoSessionGame=undoGame2;undoSessionConsumed=true; /* 本会话已消费不再撤销, 持久元数据与槽8文件保持旧一致 */
-   saveLoadBusy=false;showTransient('已撤销读档（没落盘确认）',2600);return true});
+   saveLoadBusy=false;if(selectedFileName===undoGame2)showTransient('已撤销读档（没落盘确认）',2600);return true});
 }
 function renderSlotMenu(){
  SAVE_SLOTS.forEach(function(slot){
@@ -1604,6 +1612,7 @@ function bindKeys(){
  });
  document.querySelectorAll('.chin-btn:not(.chin-menu-btn)').forEach(function(btn){
   btn.addEventListener('pointerdown',function(e){e.preventDefault();
+   if(inputBlocked()){showTransient('菜单开着，先关菜单再用下巴键');return} /* 7.35 菜单是小面板不遮下巴: 开菜单暂停后下巴存档/读档曾 resume 在菜单后跑、快进/横竖屏穿透, 与按键同口径拦截 */
    var act=btn.dataset.action,msg;
    if(act==='FAST_FORWARD'){
     if(!emu||!gameRunning)msg='还没开始游戏，先选游戏文件';
@@ -1679,7 +1688,9 @@ function closeTune(){$('tuneBackdrop').classList.add('hidden')}
 function resetTune(){
  Object.keys(TUNE_DEFAULTS).forEach(function(k){settings[k]=TUNE_DEFAULTS[k];setSetting(k,TUNE_DEFAULTS[k])});
  settings.keySize='medium';setSetting('keySize','medium');
- applySettings();renderTune();updateKeyDisplay();toast('已恢复默认');
+ applySettings();renderTune();renderGameProfile();updateKeyDisplay();
+ var pgN=selectedFileName?gameOverrideCount():0;
+ toast(pgN?('插件微调已恢复默认；本游戏逐游戏差异还在（'+pgN+' 项仍生效），去逐游戏档案清'):'已恢复默认'); /* 7.35 逐游戏差异优先于插件层, 只恢复插件层不宣称全默认, 也不擅自删差异 */
 }
 
 
@@ -2028,7 +2039,7 @@ function init(){
   switchPage('game');try{fitCanvas()}catch(e){}
   try{startGame()}catch(e){failStart('启动失败：'+(e&&e.message?e.message:e)+'。点「重试启动」再试一次。','retry')}
   /* 7.7 首帧优先：applySettings 推到 idle（选文件时已应用过，这里只是兜底同步），不与载入抢主线程 */
-  var afterEnter=function(){try{touchLastPlayed()}catch(e){}try{applySettings()}catch(e){}};
+  var enteredName=selectedFileName;var afterEnter=function(){try{touchLastPlayed(enteredName)}catch(e){}try{applySettings()}catch(e){}}; /* 7.35 捕获进入的游戏名 */
   if(window.requestIdleCallback)requestIdleCallback(afterEnter,{timeout:2000});else setTimeout(afterEnter,800);
  };
  bindTap($('btnRetryGame'),function(){if(this.dataset.mode==='pick')switchPage('pick');else startGame()}); /* #canvas 内，click 会被 SDL 吞，走 bindTap */
