@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=35,CURRENT_NAME='7.3';
+var CURRENT_CODE=36,CURRENT_NAME='7.4';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait','modern-body.jpg'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait','starnight-body.jpg'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape','landscape-body.jpg'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait','clear-body.jpg']]; /* 会议定版序：现代极简<星夜黑<横屏<透明壳；风格只管颜色字体圆角材质，造型只管边框按键外观纹理，共用布局几何热区 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -50,7 +50,7 @@ function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏�
  document.body.dataset.uiTheme=settings.uiTheme;
  if(BODY_STYLES.every(function(t){return t[0]!==settings.bodyStyle}))settings.bodyStyle='modern';
  document.body.dataset.bodyStyle=settings.bodyStyle;
- renderUiThemes();renderBodyStyles();
+ renderUiThemes();renderBodyStyles();if(typeof renderHomeCover==='function')renderHomeCover();
  var ks=+effectiveSetting('keyScale')||100;
  document.body.dataset.keysize=ks<=92?'small':ks>=108?'large':'medium';
  $('repoInput').value=settings.repoUrl;
@@ -66,7 +66,7 @@ function applySettings(){ /* 界面三项一律走 effectiveSetting：逐游戏�
 function themeCard(t,on,previewCls,onclick,imgSrc){
  var b=document.createElement('button');b.type='button';
  b.className='ui-theme-card'+(on?' on':'');
- var preview=imgSrc?'<img class="ui-theme-body-img" src="'+imgSrc+'" alt="">':'<span class="ui-theme-preview '+previewCls+'"><i></i><i></i><i></i></span>';
+ var preview=imgSrc?'<img class="ui-theme-body-img" src="'+imgSrc+'" alt="">':'<span class="ui-theme-preview '+previewCls+'"><i class="pv-top"></i><i class="pv-title"></i><i class="pv-card"></i><i class="pv-btn"></i></span>';
  b.innerHTML=preview+'<span class="ui-theme-main"><b>'+t[1]+'</b><small>'+t[2]+'</small></span><span class="ui-theme-check">'+(on?'✓':'')+'</span>';
  b.onclick=onclick;return b;
 }
@@ -466,7 +466,33 @@ function cardHTML(p,actions,compact){
 /* 首页最近使用：存 getSetting('home.lastUsed')（本地即 localStorage xy.home.lastUsed），只记点卡时间 */
 var homeQuery='';
 function loadHomeLastUsed(){try{return XYHome.sanitizeLastUsed(JSON.parse(getSetting('home.lastUsed','')))}catch(e){return{}}}
+
+/* 7.4 首屏封面：当前机身实图 + 继续入口（最近游玩条目；无条目引导选游戏，不扫描手机） */
+function renderHomeCover(){
+ var img=$('homeCoverImg'),btn=$('btnHomeContinue'),sub=$('homeCoverSub');if(!img||!btn)return;
+ var body=BODY_STYLES.filter(function(t){return t[0]===settings.bodyStyle})[0]||BODY_STYLES[0];
+ img.src=body[4];img.alt=body[1];
+ var l=loadEntries().filter(function(e){return e.lastPlayedAt>0}).sort(function(a,b){return b.lastPlayedAt-a.lastPlayedAt});
+ var last=l[0]||loadEntries()[0];
+ if(last){btn.textContent='▶ 继续玩 '+last.displayName;sub.textContent=body[1]+' · 上次游玩 '+(last.lastPlayedAt?fmtSlotTime(last.lastPlayedAt):'还没玩过');btn.dataset.entryId=last.id}
+ else{btn.textContent='▶ 选个游戏开玩';sub.textContent=body[1]+' · 手动选文件，不扫描手机';delete btn.dataset.entryId}
+}
+function bindHomeCover(){
+ var btn=$('btnHomeContinue');if(!btn||btn._bound)return;btn._bound=true;
+ btn.onclick=function(){
+  var id=btn.dataset.entryId;
+  if(!id){switchPage('pick');return}
+  var e=loadEntries().filter(function(x){return x.id===id})[0];
+  if(!e){switchPage('pick');return}
+  tryRomCache(e.fileName,e.sizeBytes||0).then(function(hit){
+   switchPage('pick');
+   if(hit){handlePicked(e.fileName,hit);toast('已用本地缓存「'+e.fileName+'」，点进入游戏')}
+   else toast('本地没缓存，请重新选「'+e.fileName+'」文件');
+  });
+ };
+}
 function renderHome(){
+ renderHomeCover();bindHomeCover();
  var list=XYHome.sortRecent(XYHome.filterPlugins(pluginData(),homeQuery),loadHomeLastUsed());
  var box=$('recentList');
  if(!list.length){
@@ -716,7 +742,7 @@ function renderObTheme(s){
  (s.kind==='ui'?UI_THEMES:BODY_STYLES).forEach(function(t){
   var on=s.kind==='ui'?settings.uiTheme===t[0]:settings.bodyStyle===t[0];
   var b=document.createElement('button');b.type='button';b.className='ob-theme-card'+(on?' on':'');
-  b.innerHTML=(s.kind==='body'?'<img class="ob-body-img" src="'+t[4]+'" alt="">':'<span class="ui-theme-preview pv-'+t[0]+'"><i></i><i></i><i></i></span>')+'<b>'+t[1]+'</b><small>'+t[2]+'</small>'+(on?'<span class="ob-check">✓ 已选</span>':'');
+  b.innerHTML=(s.kind==='body'?'<img class="ob-body-img" src="'+t[4]+'" alt="">':'<span class="ui-theme-preview pv-'+t[0]+'"><i class="pv-top"></i><i class="pv-title"></i><i class="pv-card"></i><i class="pv-btn"></i></span>')+'<b>'+t[1]+'</b><small>'+t[2]+'</small>'+(on?'<span class="ob-check">✓ 已选</span>':'');
   b.onclick=function(){
    if(s.kind==='ui'){settings.uiTheme=t[0];setSetting('uiTheme',t[0])}
    else{settings.bodyStyle=t[0];settings.orientation=t[3];setSetting('bodyStyle',t[0]);setSetting('orientation',t[3])}

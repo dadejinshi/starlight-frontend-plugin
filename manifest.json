@@ -1,10 +1,10 @@
 {
-  "versionCode": 35,
-  "versionName": "7.3",
+  "versionCode": 36,
+  "versionName": "7.4",
   "files": {
-    "index.html": "f46d18c75e844dec7e5d646cc6e704074f8d3b24f25199ea68cc0e260f599f04",
-    "style.css": "312b2f8093b49ca3f88b7c935968c64bdf06fd4e459556f34dd9f55f21949330",
-    "app.js": "c766f299f000f606224b5866a78f0469d63122543255e7781118d92448d7914b",
+    "index.html": "06cb89c56462ba058b209f2dce31145cdd498130ff2c2e8821f2e6862bd79898",
+    "style.css": "851cc499d353f4949e5fe176830a0fd6592e4bdae69bd0270a4d4ec1b1dff6c6",
+    "app.js": "d701ef1f4d0790dfba4eb50c23f040e6c9c0fde046c62d77f395e57fb614bf76",
     "xy-library.js": "9ed25d8179ffcc935033e619ab88da26bd08f2e439525af6fa96a9116a8c2744",
     "xy-input.js": "629ee016fdf615f4eac64caf8fbc4c85cf5cf9d3ce7196490b8308c3b2236633",
     "xy-display.js": "0e09e5c5420585bb907a54abdfb1b439cfd955430317eb9f4a86ebc40d213149",
