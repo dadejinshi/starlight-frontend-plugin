@@ -3,7 +3,7 @@ function xyMain(){
 var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=64,CURRENT_NAME='7.32';
+var CURRENT_CODE=65,CURRENT_NAME='7.33';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -449,6 +449,7 @@ function switchPage(name){
  nav.querySelectorAll('button').forEach(function(b){var on=b.dataset.nav===name;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}); /* 7.28 底栏当前页读屏可辨 */
  if(hasShell&&Shell.setPage)try{Shell.setPage(name==='home'?'start':name)}catch(e){}
  if(name==='game'){resizeCanvas();syncGamepadPrev();ensureInputLoop()}else $('gameMenu').classList.add('hidden');
+ if(name==='home')renderHome(); /* 7.33 回首页重渲染封面/列表: 删条目/游玩后只刷了游戏库, 封面曾残留已删游戏继续玩 */
  if(name==='gba-settings')renderGameProfile();
  if(name==='home'||name==='pick'){schedulePreload();try{refreshRomCacheInfo()}catch(e){}}
 }
@@ -633,7 +634,7 @@ function loadSubs(){ /* 7.32 存量清洗: 坏条目(null/类型错/非法仓链
     var info=typeof s.url==='string'?parseRepoUrl(s.url):null;
     if(!info||seen[info.url])return;seen[info.url]=1;
     var isDef=info.url===DEFAULT_SUB.url;
-    out.push({name:(typeof s.name==='string'&&s.name.trim())?s.name.trim().slice(0,80):(isDef?DEFAULT_SUB.name:info.repo),
+    out.push({name:(typeof s.name==='string'&&s.name.trim())?s.name.trim().slice(0,80):(isDef?DEFAULT_SUB.name:(info.branch&&info.branch!=='main'?info.repo+'（'+info.branch+'）':info.repo)),
      url:info.url,enabled:s.enabled!==false,isDefault:isDef});
    });
    if(!seen[DEFAULT_SUB.url])out.unshift(JSON.parse(JSON.stringify(DEFAULT_SUB)));
@@ -685,12 +686,12 @@ function parseRepoUrl(v){ /* 7.32 作者/仓库名按 GitHub 规则校验(拒 ..
  var m=v.match(new RegExp('^https://github\\.com/'+owner+'/'+repo+'(?:\\.git)?(?:/tree/(.+?))?/?$'));
  if(m){var branch=m[3]?m[3].replace(/\/+$/,''):'main';
   if(!okRepo(m[2])||!okBranch(branch))return null;
-  return{owner:m[1],repo:m[2],url:'https://github.com/'+m[1]+'/'+m[2],
+  return{owner:m[1],repo:m[2],branch:branch,url:'https://github.com/'+m[1]+'/'+m[2]+(branch==='main'?'':'/tree/'+branch), /* 7.33 订阅身份带分支: 同仓 dev 分支不再被误判已订阅 main */
    index:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+branch+'/index.json',
    manifest:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+branch+'/manifest.json'};}
  m=v.match(new RegExp('^https://raw\\.githubusercontent\\.com/'+owner+'/'+repo+'/(.+)/(?:index|manifest)\\.json$'));
  if(m){if(!okRepo(m[2])||!okBranch(m[3]))return null;
-  return{owner:m[1],repo:m[2],url:'https://github.com/'+m[1]+'/'+m[2],
+  return{owner:m[1],repo:m[2],branch:m[3],url:'https://github.com/'+m[1]+'/'+m[2]+(m[3]==='main'?'':'/tree/'+m[3]),
    index:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+m[3]+'/index.json',
    manifest:'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+m[3]+'/manifest.json'};} /* 7.31 粘 index.json 也能归一出 manifest */
  return null;
@@ -728,7 +729,7 @@ function importSub(){
   btn.disabled=false;btn.textContent='导入并校验';tip.textContent='';
   showImportPreview([['名称',name||info.repo],['来源仓库',info.url],['内容',detail||'插件清单已校验'],['权限声明','逐文件哈希校验后才装；插件不直连外网'],['更新','只认这个原仓库']],
   function(){
-   list.push({name:name||info.repo,url:info.url,enabled:true,isDefault:false});
+   list.push({name:name||(info.branch&&info.branch!=='main'?info.repo+'（'+info.branch+'）':info.repo),url:info.url,enabled:true,isDefault:false});
    saveSubs(list);renderSubs();$('subUrlInput').value='';
    tip.textContent='导入成功，已启用。';toast('订阅已添加');
   });
@@ -739,8 +740,8 @@ function importSub(){
   fetch(url,ctl?{signal:ctl.signal,cache:'no-store'}:{cache:'no-store'})
    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
    .then(function(d){if(timer)clearTimeout(timer);
-    if(isIndex&&Array.isArray(d.plugins)&&d.plugins.length)ok(d.repoName,d.plugins.length+' 个插件：'+d.plugins.map(function(x){return (x.name||x.id)+' '+(x.versionName||'')}).join('、'));
-    else if(!isIndex&&typeof d.versionCode==='number')ok(info.repo,'单插件 · 版本 '+(d.versionName||d.versionCode));
+    if(isIndex&&Array.isArray(d.plugins)&&d.plugins.length)ok(d.repoName,d.plugins.length+' 个插件：'+d.plugins.map(function(x){return x&&typeof x==='object'?((x.name||x.id||'插件')+' '+(x.versionName||'')):'插件'}).join('、')); /* 7.33 清单含 null 条目不抛错误报校验失败 */
+    else if(!isIndex&&typeof d.versionCode==='number')ok(null,'单插件 · 版本 '+(d.versionName||d.versionCode));
     else if(next)next();else fail()})
    .catch(function(){if(timer)clearTimeout(timer);if(next)next();else fail()});
  }
@@ -789,6 +790,7 @@ function importLocalPlugin(file){
   var detail;
   if(/\.json$/i.test(file.name)){
    var data;try{data=JSON.parse(new TextDecoder().decode(buf))}catch(e){refuse('清单不是合法 JSON，没导入。');return null}
+   if(!data||typeof data!=='object'||Array.isArray(data)){refuse('这不是插件清单（缺 plugins 或 versionCode/files），没导入。');return null} /* 7.33 null/标量 JSON 明说不是清单, 不再误报读取文件失败 */
    if(Array.isArray(data.plugins)&&data.plugins.length)detail='插件总清单 · '+data.plugins.length+' 个插件';
    else if(typeof data.versionCode==='number'&&data.files)detail='插件清单 · 版本 '+(data.versionName||data.versionCode);
    else{refuse('这不是插件清单（缺 plugins 或 versionCode/files），没导入。');return null}
@@ -1498,6 +1500,7 @@ function doLoad(slot){
  slot=SAVE_SLOTS.indexOf(slot)>=0?slot:1;
  if(!emu||!gameRunning){showTransient('还没开始游戏，不能读档，先选游戏文件',2400);return Promise.resolve(false)}
  if(saveLoadBusy){showTransient('存读档进行中，等一下');return Promise.resolve(false)}
+ if(undoMetaTime()&&!slotMetaTime(slot)&&!slotFileExists(slot)){showTransient('槽 '+slot+' 还没有存档，当前进度和撤销备份都没动',2600);return Promise.resolve(false)} /* 7.33 空槽读档先拦: 原先先备撤销槽再发现空槽, 旧撤销备份被当前进度覆盖且时间标签还指旧时刻; 无撤销可护时照旧走内核(防探针假阴性挡真档) */
  saveLoadBusy=true;showTransient('正在读档槽 '+slot+' …');
  if(emuPaused)resumeEmu();
  try{
@@ -1652,9 +1655,9 @@ function resetTune(){
 
 
 /* 暂停二级菜单：开菜单即暂停内核（RetroArch Quick Menu 形状，只学机制） */
-var emuPaused=false;
+var emuPaused=false,visibilityPaused=false; /* 7.33 只恢复自己因切后台暂停的, 菜单/微调暂停不误恢复 */
 function pauseEmu(){if(emu&&gameRunning&&!emuPaused){try{emu.pauseGame();emuPaused=true}catch(e){}}}
-function resumeEmu(){if(emu&&gameRunning&&emuPaused){try{emu.resumeGame();emuPaused=false}catch(e){}}}
+function resumeEmu(){visibilityPaused=false;if(emu&&gameRunning&&emuPaused){try{emu.resumeGame();emuPaused=false}catch(e){}}}
 function clearPressed(){ /* 清全部来源/连发/emuSent 并逐键抬起，保证最终抬起一次 */
  XYInput.clear(inputState);turboStart.A=null;turboStart.B=null;
  Array.from(emuSent).forEach(function(k){emuKey(k,false)});
@@ -1680,12 +1683,16 @@ function loadCheats(){ /* 7.32 存量清洗: 类型/代码不合法的坏条目�
    return out}
  }catch(e){}return[]}
 function saveCheats(l){setSetting(cheatStoreKey(),JSON.stringify(l))}
-function validCheatLines(code,type){
+function validCheatLines(code,type){ /* 7.33 粘贴归一: 多空格/Tab/连字符/无空格连写(网上常见形态)都收, 统一成 8+4/8+8 单空格存 */
  var lines=code.split(/\r?\n/).map(function(x){return x.trim().toUpperCase()}).filter(Boolean);
  if(!lines.length)return null;
- var re=type==='codebreaker'?/^[0-9A-F]{8} [0-9A-F]{4}$/:/^[0-9A-F]{8} [0-9A-F]{8}$/;
- for(var i=0;i<lines.length;i++){if(!re.test(lines[i]))return null}
- return lines;
+ var tail=type==='codebreaker'?4:8,out=[];
+ for(var i=0;i<lines.length;i++){
+  var compact=lines[i].replace(/[\s-]+/g,'');
+  if(compact.length!==8+tail||!/^[0-9A-F]+$/.test(compact))return null;
+  out.push(compact.slice(0,8)+' '+compact.slice(8));
+ }
+ return out;
 }
 function renderCheats(){
  var noGame=!selectedFileName; /* 7.22 没选游戏时添加/应用禁用, 不亮着像能点(同7.21空库口径) */
@@ -2102,7 +2109,10 @@ function init(){
  $('btnPreviewConfirm').onclick=function(){var fn=previewConfirmFn;closeImportPreview();if(fn)fn()};
  $('previewBackdrop').addEventListener('pointerdown',function(e){if(e.target===$('previewBackdrop'))closeImportPreview()}); /* 7.29 点遮罩关预览(同微调弹窗), 不导入 */
 
- document.addEventListener('visibilitychange',function(){if(document.hidden){clearPressed();pauseEmu()}});renderLibrary();renderGameProfile();addEventListener('resize',applyOrientation);addEventListener('orientationchange',applyOrientation);applyOrientation();
+ document.addEventListener('visibilitychange',function(){ /* 7.33 切后台暂停、回前台恢复: 原先只暂停不恢复, 回来画面冻住还显示运行中 */
+  if(document.hidden){clearPressed();if(currentPage==='game'&&gameRunning&&!emuPaused){pauseEmu();visibilityPaused=emuPaused}}
+  else if(visibilityPaused){visibilityPaused=false;if(currentPage==='game'&&$('gameMenu').classList.contains('hidden')&&$('tuneBackdrop').classList.contains('hidden')&&!drawerOpen())resumeEmu()}
+ });renderLibrary();renderGameProfile();addEventListener('resize',applyOrientation);addEventListener('orientationchange',applyOrientation);applyOrientation();
  switchPage(getSetting('shell.onboardingDone','')==='1'?'home':'onboarding');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
