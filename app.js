@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=59,CURRENT_NAME='7.27';
+var CURRENT_CODE=60,CURRENT_NAME='7.28';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代简约竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait']]; /* 7.7：造型只换材质/配色变量，几何与热区四造型共用同一套 DOM 坐标；预览/封面/游戏页同源代码绘制，不贴图 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -433,7 +433,7 @@ function switchPage(name){
  currentPage=name;
  var nav=$('bottomNav');
  nav.classList.toggle('hidden',['home','plugins','settings'].indexOf(name)<0);
- nav.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.nav===name)});
+ nav.querySelectorAll('button').forEach(function(b){var on=b.dataset.nav===name;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}); /* 7.28 底栏当前页读屏可辨 */
  if(hasShell&&Shell.setPage)try{Shell.setPage(name==='home'?'start':name)}catch(e){}
  if(name==='game'){resizeCanvas();syncGamepadPrev();ensureInputLoop()}else $('gameMenu').classList.add('hidden');
  if(name==='gba-settings')renderGameProfile();
@@ -477,8 +477,13 @@ function statusBadge(p){
  if(p.enabled===false)return '<span class="badge off">已停用</span>';
  return '<span class="badge">'+(p.current?'当前 · 已启用':'已启用')+'</span>';
 }
+function cardAriaLabel(p){ /* 7.28 读屏说清状态+点下去去向, 与statusBadge/entryFor同源判定 */
+ var st=p.hasUpdate?'有更新':(!p.installed?'未装':(p.enabled===false?'已停用':(p.current?'当前已启用':'已启用')));
+ var dest=XYHome.entryFor(p)==='pick'?'打开选游戏':(!p.installed?'去插件页查看':'去插件页管理');
+ return p.name+'，'+st+'，'+dest;
+}
 function cardHTML(p,actions,compact){
- if(compact)return '<div class="plugin-card home-card" data-id="'+esc(p.id)+'" role="button" tabindex="0" aria-label="'+esc(p.name)+'">'+ /* 7.27 卡可聚焦, Enter/空格触发同点击 */
+ if(compact)return '<div class="plugin-card home-card" data-id="'+esc(p.id)+'" role="button" tabindex="0" aria-label="'+esc(cardAriaLabel(p))+'">'+ /* 7.27 卡可聚焦, Enter/空格触发同点击; 7.28 aria拼状态去向 */
   '<div class="home-card-top"><div class="plugin-ico home-ico">'+esc(p.icon||'✦')+'</div><b>'+esc(p.name)+'</b></div>'+
   '<p class="home-desc">'+esc(p.description||'')+'</p>'+
   '<div class="home-meta"><span class="home-ver">'+esc(p.versionName||'-')+'</span>'+statusBadge(p)+'</div></div>';
@@ -522,6 +527,7 @@ function renderHome(){
  renderHomeCover();bindHomeCover();
  var sc=$('btnHomeSearchClear');if(sc)sc.classList.toggle('hidden',!homeQuery); /* 7.27 有搜索词才显清除钮 */
  var list=XYHome.sortRecent(XYHome.filterPlugins(pluginData(),homeQuery),loadHomeLastUsed());
+ var rt=$('recentTitle');if(rt)rt.textContent=homeQuery?('搜索结果 · '+list.length+' 个'):'最近插件'; /* 7.28 搜索后标题不再误导为最近插件, 空词恢复 */
  var box=$('recentList');
  if(!list.length){
   box.innerHTML='<div class="home-empty"><p class="note">没找到「'+esc(homeQuery)+'」，换个词试试。</p>'+
