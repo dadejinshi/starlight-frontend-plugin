@@ -4,7 +4,7 @@ var $=function(id){return document.getElementById(id)};
 var hasShell=!!window.Shell;
 var DEFAULT_REPO='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
 var MANIFEST_URL='https://raw.githubusercontent.com/dadejinshi/starlight-frontend-plugin/main/manifest.json';
-var CURRENT_CODE=33,CURRENT_NAME='7.1';
+var CURRENT_CODE=34,CURRENT_NAME='7.2';
 var UI_THEMES=[['ios','清爽浅色','浅底白卡 · 大标题 · 软阴影'],['material','柔和圆角','大圆角 · 色调卡片 · 椭圆选中'],['fluent','紧凑信息','白底细边框 · 信息排布密'],['carbon','直角细线','灰白直角 · 细线列表 · 蓝竖条']]; /* 中性风格名，内部 id 不变，老存档不丢 */
 var BODY_STYLES=[['modern','现代极简竖屏','浅灰磨砂 · 金月标志 · 灰蓝圆键','portrait','modern-body.jpg'],['starnight','星夜黑竖屏','纯黑机身 · 金环圆键 · 星点','portrait','starnight-body.jpg'],['landscape','横屏现代','深灰横机 · 画面居中两侧按键','landscape','landscape-body.jpg'],['clear','透明壳竖屏','透壳见电路板电池 · 透明键','portrait','clear-body.jpg']]; /* 会议定版序：现代极简<星夜黑<横屏<透明壳；风格只管颜色字体圆角材质，造型只管边框按键外观纹理，共用布局几何热区 */
 var ORIENTS=[['portrait','竖屏'],['landscape','横屏'],['auto','自动']];
@@ -866,10 +866,13 @@ function refreshRomCacheInfo(){
   var b=$('btnClearRomCache');if(b)b.disabled=!info.count;
  }).catch(function(){});
 }
-var frameCount=0,frameWatchTimer=null,framePollTimer=null,watchdogTrippedGen=0,frameProbeCanvas=null,firstFrameAt=0,startTimingRef=null;
-/* 6.9 双条件分开记：frameCount=内核帧回调(判活)，litSeen/probe* =canvas亮像素探针(只诊断渲染) */
-var litSeen=false,probeAttempts=0,probeLitCount=0,lastProbeRatio=0,lastProbeErr='',savePresetNote='';
-function diagStr(){var c=$('emuCanvas');return 'frameCount='+frameCount+' 探针='+(litSeen?'亮':'黑')+'('+probeLitCount+'/'+probeAttempts+',亮比'+lastProbeRatio.toFixed(3)+(lastProbeErr?',探针错:'+lastProbeErr:'')+') canvas='+(c?c.width+'x'+c.height:'无')+(savePresetNote?' '+savePresetNote:'')}
+var frameCount=0,endedFrameCount=0,frameWatchTimer=null,framePollTimer=null,watchdogTrippedGen=0,watchdogFrameCount=0,frameProbeCanvas=null,firstFrameAt=0,startTimingRef=null;
+/* 7.2 判活只看帧：frameCount持续增长=内核在跑，永不因探针黑failStart/停gameRunning/禁用存档。
+   litSeen/probe* 只是canvas亮像素探针(纯诊断渲染)：WebGL未开preserveDrawingBuffer时
+   2D drawImage在合成后读必黑(7.0误报根因)，故探针改ended回调内gl.readPixels同步采样；
+   读不到也只记诊断行，不触发任何失败路径。仅frameCount=0(真无帧)才走卡住failStart。 */
+var litSeen=false,probeAttempts=0,probeLitCount=0,lastProbeRatio=0,lastProbeErr='',probeMethod='',probeGL=null,probeGLChecked=false,savePresetNote='';
+function diagStr(){var c=$('emuCanvas');var d='frameCount='+frameCount+' 探针='+(litSeen?'亮':'黑')+'('+probeLitCount+'/'+probeAttempts+',亮比'+lastProbeRatio.toFixed(3)+(probeMethod?','+probeMethod:'')+(lastProbeErr?',探针错:'+lastProbeErr:'')+') canvas='+(c?c.width+'x'+c.height:'无')+(savePresetNote?' '+savePresetNote:'');window.__xyWatchdog={frameCount:frameCount,endedFrameCount:endedFrameCount,litSeen:litSeen,probeAttempts:probeAttempts,probeLitCount:probeLitCount,lastProbeRatio:lastProbeRatio,probeMethod:probeMethod,lastProbeErr:lastProbeErr,gameRunning:gameRunning,watchdogTripped:watchdogTrippedGen!==0,diag:d};return d}
 function yieldFrame(){return new Promise(function(r){requestAnimationFrame(function(){setTimeout(r,0)})})}
 function ensureRomMemfs(mod){try{mod.FS.mkdir('/rom')}catch(e){}try{mod.FS.mount(mod.FS.filesystems.MEMFS,{},'/rom')}catch(e){}}
 /* 同步分片写：不再每片 yield 一帧+刷进度（32MB 原来白等 8 帧）；纯 memcpy，写完立刻 loadGame */
@@ -886,81 +889,128 @@ function writeRomChunked(mod,path,chunks,gen){
   mod.FS.close(stream);
  }catch(e){try{mod.FS.close(stream)}catch(_){}throw e}
 }
-function noteFrame(mod,gen){
+function recoverWatchdog(mod,gen){
+ /* 帧增长即恢复：撤遮罩、恢复gameRunning(存读档随之可用)，不再等litSeen */
+ watchdogTrippedGen=0;gameRunning=true;lastStartError='';
+ clearTimeout(frameWatchTimer);frameWatchTimer=null;
+ clearInterval(framePollTimer);framePollTimer=null;
+ $('screenSlot').classList.add('running');hideRetry();
+ if(currentPage==='game'&&$('gameMenu').classList.contains('hidden')&&!document.hidden){emuPaused=false;try{mod.resumeGame()}catch(e){}}
+ else emuPaused=true;
+ setStatus('运行中 · 按任意键');
+}
+function noteFrame(mod,gen,ended){
  if(gen!==startGen)return;
  if(frameCount===0&&typeof nowMs==='function'){firstFrameAt=nowMs();if(typeof startTimingRef!=='undefined'&&startTimingRef&&startTimingRef.tStart!=null){
   startTimingRef.firstFrameMs=Math.round(firstFrameAt-startTimingRef.tStart);
   window.__xyLoadTiming=startTimingRef;}}
  frameCount++;
- /* 探针在帧回调内同步读：WebGL未开preserveDrawingBuffer时合成后缓冲会被清，
-    只有帧刚画完这一刻读得到；探针只诊断渲染，判活以帧回调为准 */
- if(!litSeen&&(frameCount===1||frameCount%30===0))probeCanvas();
- if(litSeen&&watchdogTrippedGen!==gen){clearTimeout(frameWatchTimer);frameWatchTimer=null;hideRetry();return}
- if(frameCount>1&&watchdogTrippedGen!==gen&&$('btnRetryGame').classList.contains('hidden'))return;
- if(watchdogTrippedGen===gen&&litSeen){
-  /* 看门狗误报后画面真亮了才撤重试并恢复；只有帧没亮像素不撤，留诊断 */
-  watchdogTrippedGen=0;gameRunning=true;lastStartError='';
-  $('screenSlot').classList.add('running');hideRetry();
-  if(currentPage==='game'&&$('gameMenu').classList.contains('hidden')&&!document.hidden){emuPaused=false;try{mod.resumeGame()}catch(e){}}
-  else emuPaused=true;
-  setStatus('运行中 · 按任意键');
+ if(ended){endedFrameCount++;
+  /* 探针只在ended回调内同步读(帧刚画完、合成清缓冲前)；纯诊断，黑也不判死 */
+  if(!litSeen&&(endedFrameCount===1||endedFrameCount%30===0))probeCanvas();
+  /* 真黑屏不掩盖也不误停：约5秒探针仍黑只把诊断写状态行，用户看得见、存读档不受影响 */
+  if(!litSeen&&endedFrameCount===300)setStatus('运行中 · 探针黑仅诊断(帧在增长不误停) · '+diagStr());
+ }
+ if(watchdogTrippedGen===gen){
+  if(frameCount>watchdogFrameCount)recoverWatchdog(mod,gen);
+  return;
+ }
+ /* 帧持续增长即判活(started+ended各计一次，>=10约5帧)：撤看门狗，不等探针亮 */
+ if(frameCount>=10&&(frameWatchTimer||framePollTimer)){
+  clearTimeout(frameWatchTimer);frameWatchTimer=null;
+  clearInterval(framePollTimer);framePollTimer=null;
+  hideRetry();diagStr();
  }
 }
 function noteLit(mod,gen){
  if(gen!==startGen||!litSeen)return;
  clearTimeout(frameWatchTimer);frameWatchTimer=null;
- if(watchdogTrippedGen===gen){watchdogTrippedGen=0;gameRunning=true;lastStartError='';
-  $('screenSlot').classList.add('running');
-  if(currentPage==='game'&&$('gameMenu').classList.contains('hidden')&&!document.hidden){emuPaused=false;try{mod.resumeGame()}catch(e){}}else emuPaused=true;
-  setStatus('运行中 · 按任意键');}
+ clearInterval(framePollTimer);framePollTimer=null;
+ if(watchdogTrippedGen===gen)recoverWatchdog(mod,gen);
  hideRetry();
 }
 function probeCanvas(){
  probeAttempts++;
  try{
   var c=$('emuCanvas');if(!c||!c.width||!c.height){lastProbeErr='canvas无尺寸';return false}
-  if(!frameProbeCanvas){frameProbeCanvas=document.createElement('canvas');frameProbeCanvas.width=60;frameProbeCanvas.height=40}
-  var ctx=frameProbeCanvas.getContext('2d',{willReadFrequently:true});if(!ctx){lastProbeErr='探针ctx空';return false}
-  ctx.clearRect(0,0,60,40);ctx.drawImage(c,0,0,60,40);
-  var d=ctx.getImageData(0,0,60,40).data,lit=0,total=0;
-  for(var i=0;i<d.length;i+=16){total++;if(d[i+3]>16&&(d[i]>24||d[i+1]>24||d[i+2]>24))lit++}
+  if(!probeGLChecked){probeGLChecked=true;
+   /* 取已有WebGL上下文：类型不符返回null不新建；两种都试，取到哪个用哪个 */
+   try{probeGL=c.getContext('webgl2')||c.getContext('webgl')}catch(e){probeGL=null}
+  }
+  var lit=0,total=0;
+  if(probeGL){
+   /* ended回调内readPixels采样6x4点；canvas高度异常(如240x1)时网格自动收缩防越界 */
+   probeMethod='readPixels';
+   if(probeGL.isContextLost&&probeGL.isContextLost()){lastProbeErr='GL上下文丢失';diagStr();return false}
+   var bw=probeGL.drawingBufferWidth||c.width,bh=probeGL.drawingBufferHeight||c.height;
+   var nx=Math.min(6,bw),ny=Math.min(4,bh),px=new Uint8Array(4);
+   /* 只读当前绑定帧缓冲(mGBA可能渲到FBO再呈现，绑null读默认缓冲必黑，7.2云测实证)；
+      readPixels不改GL状态。读不到亮像素也只记诊断，判活看帧增长 */
+   for(var iy=0;iy<ny;iy++)for(var ix=0;ix<nx;ix++){
+    var x=Math.max(0,Math.min(bw-1,Math.floor((ix+0.5)*bw/nx)));
+    var y=Math.max(0,Math.min(bh-1,Math.floor((iy+0.5)*bh/ny)));
+    probeGL.readPixels(x,y,1,1,probeGL.RGBA,probeGL.UNSIGNED_BYTE,px);
+    total++;if(px[0]>24||px[1]>24||px[2]>24)lit++;
+   }
+  }else{
+   /* 无GL上下文才降级2D drawImage：合成后必黑，只作纯诊断，永不判死 */
+   probeMethod='drawImage纯诊断';
+   if(!frameProbeCanvas){frameProbeCanvas=document.createElement('canvas');frameProbeCanvas.width=60;frameProbeCanvas.height=40}
+   var ctx=frameProbeCanvas.getContext('2d',{willReadFrequently:true});if(!ctx){lastProbeErr='探针ctx空';return false}
+   ctx.clearRect(0,0,60,40);ctx.drawImage(c,0,0,60,40);
+   var d=ctx.getImageData(0,0,60,40).data;
+   for(var i=0;i<d.length;i+=16){total++;if(d[i+3]>16&&(d[i]>24||d[i+1]>24||d[i+2]>24))lit++}
+  }
   lastProbeRatio=total?lit/total:0;lastProbeErr='';
-  if(lastProbeRatio>0.02){litSeen=true;probeLitCount++;return true}
-  return false;
- }catch(e){lastProbeErr=String(e&&e.message||e).slice(0,60);return false}
+  if(lastProbeRatio>0.02){litSeen=true;probeLitCount++;diagStr();return true}
+  diagStr();return false;
+ }catch(e){lastProbeErr=String(e&&e.message||e).slice(0,60);diagStr();return false}
 }
-function canvasHasVisibleFrame(){return litSeen||probeCanvas()}
+function canvasHasVisibleFrame(){return litSeen} /* 帧外探针不可靠，不再帧外probe */
 function armFrameWatch(mod,gen,bytesLen){
- frameCount=0;watchdogTrippedGen=0;litSeen=false;probeAttempts=0;probeLitCount=0;lastProbeRatio=0;lastProbeErr='';
+ frameCount=0;endedFrameCount=0;watchdogTrippedGen=0;watchdogFrameCount=0;litSeen=false;probeAttempts=0;probeLitCount=0;lastProbeRatio=0;lastProbeErr='';probeMethod='';
  clearTimeout(frameWatchTimer);clearInterval(framePollTimer);
  /* 必须在 loadGame 成功后注册:载入前注册会被核心重置,画面已出但计数仍为0而误报(魂金实证) */
  try{mod.addCoreCallbacks({
-  videoFrameStartedCallback:function(){noteFrame(mod,gen)},
-  videoFrameEndedCallback:function(){noteFrame(mod,gen)},
+  videoFrameStartedCallback:function(){noteFrame(mod,gen,false)},
+  videoFrameEndedCallback:function(){noteFrame(mod,gen,true)},
   coreCrashedCallback:function(){if(gen===startGen)setStatus('内核崩溃：这个大包可能超出当前开源内核支持，点菜单退出换游戏 · '+diagStr())}})}catch(e){}
- var polls=0;
+ var polls=0,lastPollCount=0;
  framePollTimer=setInterval(function(){
   polls++;
   if(gen!==startGen||polls>60){clearInterval(framePollTimer);framePollTimer=null;return}
-  if(probeCanvas()){noteLit(mod,gen);clearInterval(framePollTimer);framePollTimer=null}
+  /* 轮询只看帧增长判活，不在帧外读探针(合成后必黑，7.0误报根因) */
+  if(frameCount>=10&&frameCount>lastPollCount){clearInterval(framePollTimer);framePollTimer=null;clearTimeout(frameWatchTimer);frameWatchTimer=null;hideRetry();diagStr();return}
+  lastPollCount=frameCount;
  },500);
  frameWatchTimer=setTimeout(function(){
   if(gen!==startGen||!gameRunning)return;
-  if(litSeen||probeCanvas()){noteLit(mod,gen);return}
-  watchdogTrippedGen=gen;
+  frameWatchTimer=null;
   if(frameCount>0){
-   /* 双条件分开判：有帧=内核在跑，持续全黑=画面没渲染出来，不暂停留 late 探针自动恢复 */
-   failStart('内核在跑但画面没渲染：10秒有帧回调但canvas持续全黑。点重试启动；仍黑把这行发我：'+diagStr(),'retry');
-  }else{
-   try{mod.pauseGame()}catch(e){}
-   failStart('卡住检测：'+Math.round(bytesLen/1048576)+'MB大包10秒无画面无帧回调。GBA上限32MB，若为64MB扩容包需celio类银行切换内核；点重试。'+diagStr(),'retry');
+   /* 有帧：再等1秒复核增长；增长/暂停/菜单/后台都判活。探针黑只记诊断，
+      不failStart、不弹遮罩、不停gameRunning、不禁用存档。未增长也不误停(仅0帧才fail) */
+   var fc0=frameCount;
+   setTimeout(function(){
+    if(gen!==startGen||!gameRunning)return;
+    clearInterval(framePollTimer);framePollTimer=null;hideRetry();
+    if(frameCount>fc0||emuPaused||document.hidden||!$('gameMenu').classList.contains('hidden')){
+     diagStr(); /* 判活，诊断留痕 */
+    }else{
+     setStatus('运行中 · 帧暂未增长(探针仅诊断) · '+diagStr());
+    }
+   },1000);
+   return;
   }
+  /* 真无帧才卡住 */
+  watchdogTrippedGen=gen;watchdogFrameCount=frameCount;
+  try{mod.pauseGame()}catch(e){}
+  failStart('卡住检测：'+Math.round(bytesLen/1048576)+'MB大包10秒无画面无帧回调。GBA上限32MB，若为64MB扩容包需celio类银行切换内核；点重试。'+diagStr(),'retry');
   if(!framePollTimer){
    var latePolls=0;
    framePollTimer=setInterval(function(){
     latePolls++;
     if(gen!==startGen||watchdogTrippedGen!==gen||latePolls>40){clearInterval(framePollTimer);framePollTimer=null;return}
-    if(probeCanvas()){noteLit(mod,gen);clearInterval(framePollTimer);framePollTimer=null}
+    if(frameCount>watchdogFrameCount)recoverWatchdog(mod,gen);
    },500);
   }
  },10000);
@@ -1142,20 +1192,33 @@ function applyOrientation(){
 /*PRELOAD-BEGIN*/
 /* 5.7 预加载：首页/选游戏页空闲时先把 mgba wasm 拉起+FSInit，进游戏只剩读ROM；
    重复进游戏复用同一内核（emuBoot 缓存），失败清缓存下次重试，不卡主线程（idle 调度） */
-var emuReady=false,preloadScheduled=false,bootGen=0;
+var emuReady=false,preloadScheduled=false,bootGen=0,emuMemoryMode=false; /* 7.2：IndexedDB 不可用降级内存模式，存档不落盘 */
 var emuLoader=function(){return import('./mgba.js').then(function(m){
  var opts={canvas:$('emuCanvas')};
  if(typeof XYFastLoad!=='undefined')opts.instantiateWasm=XYFastLoad.wasmInstantiate('./mgba.wasm',CURRENT_NAME);
  return m.default(opts)});};
 function resetEmuBoot(){ /* 6.0：挂起/失败的预加载作废，迟到的旧内核不许回写 emu */
- bootGen++;emuBoot=null;emuReady=false;
+ bootGen++;emuBoot=null;emuReady=false;emuMemoryMode=false;window.__xyMemoryMode=false;
  if(!coreHasGame){emu=null;window.__xyEmu=null}
+}
+function isIdbError(e){return /IndexedDB|IDBFactory|SecurityError/i.test(String((e&&e.message)||e||''))}
+function degradeToMemory(mod){ /* 卸载 /data 的 IDBFS、重建目录，内存模式先能开；存档关掉会丢 */
+ try{if(mod&&mod.FS&&mod.FS.unmount)mod.FS.unmount('/data')}catch(e){}
+ ['/data','/data/saves','/data/states','/data/games','/data/cheats','/data/screenshots','/data/patches'].forEach(function(p){
+  try{mod.FS.mkdir(p)}catch(e){}
+ });
+ emuMemoryMode=true;window.__xyMemoryMode=true;
+ try{showTransient('存档存储不可用，已降级内存模式先开游戏；存档关掉会丢',4000)}catch(e){}
+ return mod;
 }
 function ensureEmuBoot(){
  if(emuBoot)return emuBoot;
- var myGen=++bootGen;
+ var myGen=++bootGen;emuMemoryMode=false;window.__xyMemoryMode=false;
  emuBoot=emuLoader().then(function(mod){
-  return mod.FSInit().then(function(){
+  return mod.FSInit().catch(function(e){
+   if(!isIdbError(e))throw e; /* 其他错误照旧抛出，不吞 */
+   return degradeToMemory(mod);
+  }).then(function(){
    if(myGen!==bootGen)throw {stale:true};
    emu=mod;window.__xyEmu=mod;emuReady=true;return mod;
   });
@@ -1206,7 +1269,7 @@ function slotLabel(slot){
  return '槽'+slot+'\n空';
 }
 function undoMetaTime(){return +getSetting(saveMetaBase()+'.undo','')||0}
-function syncFs(){return emu.FSSync?emu.FSSync():Promise.reject(new Error('内核不支持落盘确认'))}
+function syncFs(){if(emuMemoryMode)return Promise.reject(new Error('内存模式没落盘，关掉会丢'));return emu.FSSync?emu.FSSync():Promise.reject(new Error('内核不支持落盘确认'))}
 function doSave(slot){
  slot=SAVE_SLOTS.indexOf(slot)>=0?slot:1;
  if(!emu||!gameRunning){showTransient('还没开始游戏，不能存档，先选游戏文件',2400);return Promise.resolve(false)}
