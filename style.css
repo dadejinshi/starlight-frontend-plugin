@@ -818,3 +818,12 @@ body[data-ui-theme="carbon"] .home-cover{background:#f4f4f4;border:1px solid #c9
 .game-menu{max-height:calc(100% - 316px);overflow-y:auto;scrollbar-width:thin}
 .game-menu::-webkit-scrollbar{width:6px}
 .game-menu::-webkit-scrollbar-thumb{background:#0004;border-radius:3px}
+
+/* 7.12 下一批自查: 横屏状态行可读 / 首页首屏露最近插件 */
+#gameStatus{text-shadow:0 1px 3px #000c}
+body[data-orient="landscape"] #gameStatus{background:#00000059;border-radius:7px;padding:1px 8px;height:16px;line-height:16px;font-size:12px;box-sizing:border-box}
+#page-home .topbar{margin-bottom:2px}
+#page-home .home-cover{margin:4px 0 10px;padding:10px 12px}
+#page-home #updateTip{padding:10px 14px;margin:0 0 8px}
+#page-home .ver-row{padding-top:0}
+#page-home .sec{margin-top:14px}
